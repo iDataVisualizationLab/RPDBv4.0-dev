@@ -2,7 +2,7 @@
 import React, { use, useEffect, useState } from 'react';
 import { FaEdit, FaFileAlt } from 'react-icons/fa';
 import ReportEditModal from './ReportEditModal';
-import { API_GET_PROXY } from "@/lib/api";
+import { API_GET_PROXY, getAssetsBySectionDataId } from "@/lib/api";
 import {
   uploadReport,
   addAsset,
@@ -28,21 +28,44 @@ const ReportDisplay: React.FC<ReportDisplayProps> = ({
   const [editOpen, setEditOpen] = useState(false);
   const [localReports, setLocalReports] = useState<Report[]>([]);
   const { can, loading: permLoading } = usePermission();
+  const [hasReportInSectionData, setHasReportInSectionData] = useState(false);
   const dialog = useDialog();
   const canView = can('view', resourceId);
   const canCreate = can('create', resourceId);
   const canUpdate = can('update', resourceId);
   const canDelete = can('delete', resourceId);
 
-  async function refreshReports() {
-    if (!canView || !resourceId) {
-      setLocalReports([]);
-      return;
-    }
-    const reports = await getAssetByResource(resourceId);
-    setLocalReports(reports);
+async function refreshReports() {
+  if (!canView || !resourceId) {
+    setLocalReports([]);
+    return;
   }
 
+  try {
+    const [resourceReports, sectionDataReports] = await Promise.all([
+      getAssetByResource(resourceId),
+      sectionDataId
+        ? getAssetsBySectionDataId(sectionDataId, resourceId, "REPORT")
+        : Promise.resolve([])
+    ]);
+    if (sectionDataReports.length > 0) {
+      setHasReportInSectionData(true);
+    } else {
+      setHasReportInSectionData(false);
+    }
+    // Just concatenate
+    const combined = [
+      ...resourceReports,
+      ...sectionDataReports
+    ];
+
+    setLocalReports(combined);
+
+  } catch (err) {
+    console.error("Failed to load reports:", err);
+    setLocalReports([]);
+  }
+}
   useEffect(() => {
     refreshReports();
   }, []);

@@ -1,6 +1,6 @@
 // API Configuration for mobile app
 
-export const API_BASE = 'https://txrpdb-backend-file-based.azurewebsites.net';
+export const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
 
 export type LoginResponse = {
   access_token: string;

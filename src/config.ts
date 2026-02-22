@@ -1,8 +1,8 @@
 // config.js
 
-export const route = `https://txrpdb-backend-file-based.azurewebsites.net/get-proxy?path=`
-export const routeDownload = `https://txrpdb-backend-file-based.azurewebsites.net/download-proxy?path=`
-export const routeUploadContent = `https://txrpdb-backend-file-based.azurewebsites.net/post-proxy?path=`
+export const route = `https://txrpdb-backend.azurewebsites.net/get-proxy?path=`
+export const routeDownload = `https://txrpdb-backend.azurewebsites.net/download-proxy?path=`
+export const routeUploadContent = `https://txrpdb-backend.azurewebsites.net/post-proxy?path=`
 export const routePublic = process.env.NEXT_PUBLIC_DEPLOYMENT === "PRODUCTION"
     ? `/${process.env.NEXT_PUBLIC_REPO_NAME}`
     : "";

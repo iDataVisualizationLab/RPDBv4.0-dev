@@ -111,7 +111,7 @@ React Context providers in `src/context/`:
 - `ThemeContext` - Theme preferences
 
 ### API Integration
-- **Backend URL:** `https://txrpdb-backend-file-based.azurewebsites.net`
+- **Backend URL:** `https://txrpdb-backend.azurewebsites.net`
 - **Proxy Routes:** Defined in `src/config.ts` (`route`, `routeDownload`, `routeUploadContent`)
 - **API Service:** `src/services/rpdbApiService.ts` (currently in mock mode - set `mockMode = false` when backend is ready)
 - **Data Fetching:** Uses `src/lib/fetchJsonData.ts` for static JSON files from Azure blob storage

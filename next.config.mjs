@@ -6,21 +6,14 @@ const isGithubActions = process.env.GITHUB_ACTIONS === 'true';
 let assetPrefix = '';
 let basePath = '';
 let apiBaseUrl = 'http://127.0.0.1:8000';
-// let apiBaseUrl = 'https://txrpdb-dwdga4grcgapg4cx.canadacentral-01.azurewebsites.net/';
+// let apiBaseUrl = 'https://txrpdb-backend.azurewebsites.net/';
 
 if (isProduction || isGithubActions) {
   const repo = process.env.GITHUB_REPOSITORY ?.replace(/.*?\//, '') || process.env.NEXT_PUBLIC_REPO_NAME;
 
-  // // Get the version from environment variable (set in GitHub Actions)
-  // const version = process.env.NEXT_PUBLIC_VERSION || 'latest';
-
-  // // Ensure correct paths for each version
-  // assetPrefix = `/${repo}/${version}/`;
-  // basePath = `/${repo}/${version}`;
   assetPrefix = `/${repo}`;
   basePath = `/${repo}`;
-  // apiBaseUrl = 'https://txrpdb-backend-file-based.azurewebsites.net';
-  apiBaseUrl = 'https://txrpdb-dwdga4grcgapg4cx.canadacentral-01.azurewebsites.net/';
+  apiBaseUrl = 'https://txrpdb-backend.azurewebsites.net';
 }
 
 const nextConfig = {

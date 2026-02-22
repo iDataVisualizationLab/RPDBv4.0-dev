@@ -1,6 +1,6 @@
 // API service for fetching section data
 
-export const API_BASE = 'https://txrpdb-backend-file-based.azurewebsites.net';
+export const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
 export const PROXY_URL = `${API_BASE}/get-proxy?path=`;
 
 // Types
