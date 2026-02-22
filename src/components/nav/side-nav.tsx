@@ -45,7 +45,7 @@ const SideNav = () => {
             className="h-8 w-auto object-contain rounded-lg"
           />
           <span className="font-semibold text-lg tracking-wide">
-            RPDB Online
+            RPDB v4.0
           </span>
         </Link>
       </div>
