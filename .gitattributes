@@ -1,0 +1,4 @@
+# public/**/*.zip filter=lfs diff=lfs merge=lfs -text
+# public/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+# public/**/*.png filter=lfs diff=lfs merge=lfs -text
+public/files/PMIS_2024_.csv filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,188 @@
+{
+  "type": "FeatureCollection",
+  "name": "forensic_analysis_info",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "Test Section": "HOU-BW8-CRCP",
+        "Highway": "Beltway 8",
+        "sectionId": "HOU-BW8-CRCP",
+        "highway": "Beltway 8",
+        "District": "Houston",
+        "County": "Harris",
+        "GPS (Start)": "29°36'17.55\" N, 95°12'28.41\" W",
+        "GPS (End)": "29°36'13.88\" N, 95°12'33.70\" W",
+        "Pavement Type": "CRCP",
+        "Thickness (in.)": "12 inches",
+        "Thickness": "12 inches",
+        "Subbase Type": "1\" ASB + 6\" PCTB",
+        "Base Type": "1\" ASB + 6\" PCTB",
+        "Subgrade Type": "6\" LTS",
+        "Subgrade": "6\" LTS",
+        "CCSJ": "0500-03-429",
+        "CSJ": "0500-03-429",
+        "Construction Year": "1997",
+        "Const. Year": "1997",
+        "S/N": 2.0,
+        "ID": "HOU-BW8-CRCP",
+        "Title": "Evaluation of Pavement Condition in Beltway 8",
+        "Category": "Geotechnical & Subgrade",
+        "Conducting Agency": "Texas Tech University, Center for Multidisciplinary Research in Transportation",
+        "Date of Evaluation": "2/10/2023",
+        "Study Number": "601CT0000029807",
+        "Summary": "The evaluation investigated distresses including lane separation (2-5 inches), faulting, and settlement on Beltway 8 Westbound. Field testing utilizing FWD, DCP, and CPT revealed that while the inside lane had sound support, the middle and outside lanes suffered from substantial settlement and weak subgrade conditions. The primary causes were hypothesized to be MSE wall movement, tilting, and loss of embankment material.",
+        "Keywords": "Pavement Evaluation, Beltway 8, Houston, Harris County, CRCP, Lane Separation, Faulting, Settlement, MSE Wall Movement, Embankment Failure, FWD, DCP, CPT, Subgrade Modulus, 601CT0000029807",
+        "x": -95.20789166666667,
+        "y": 29.604875,
+        "index": 2,
+        "color": "black"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.20789166666667,
+          29.604875
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Test Section": "HOU-FM2094-CRCP",
+        "Highway": "FM 2094",
+        "sectionId": "HOU-FM2094-CRCP",
+        "highway": "FM 2094",
+        "District": "Houston",
+        "County": "",
+        "GPS (Start)": "29°32'20.35\" N, 95°3'54.68\" W",
+        "GPS (End)": "29°32'8.35\" N, 95°4'4.68\" W",
+        "Pavement Type": "CRCP",
+        "Thickness (in.)": "10 inches",
+        "Thickness": "10 inches",
+        "Subbase Type": "1-in ASB + 6-in CTB",
+        "Base Type": "1-in ASB + 6-in CTB",
+        "Subgrade Type": "6-in LTS",
+        "Subgrade": "6-in LTS",
+        "CCSJ": "0976-04-009",
+        "CSJ": "0976-04-009",
+        "Construction Year": "Apr-92",
+        "Const. Year": "Apr-92",
+        "S/N": 3.0,
+        "ID": "HOU-FM2094-CRCP",
+        "Title": "Evaluation of the Pavement Condition in FM 2094 in Houston",
+        "Category": "Geotechnical & Subgrade",
+        "Conducting Agency": "Texas Tech University, Center for Multidisciplinary Research in Transportation",
+        "Date of Evaluation": "20-Dec-22",
+        "Study Number": "0000029807",
+        "Summary": "The evaluation investigated distresses including undulations, longitudinal cracking, and faulting on a 30-year-old CRCP section of FM 2094. Field testing (FWD, DCP, Coring) and laboratory soil analysis revealed that the distresses were primarily caused by high potential for shrink/swell volume changes in the subgrade soil, rather than structural deficiency. The study recommended using expandable polyurethane resin to lift slabs and potentially treat the soil to reduce future volume changes.",
+        "Keywords": "Pavement Evaluation, FM 2094, Houston District, CRCP, Undulations, Longitudinal Cracking, Faulting, Subgrade Swelling, Shrink-Swell Potential, FWD, DCP, Polyurethane Resin, Soil Stabilization, 0000029807, CSJ 0976-04-009",
+        "x": -95.06518888888888,
+        "y": 29.538986111111114,
+        "index": 3,
+        "color": "black"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.06518888888888,
+          29.538986111111114
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Test Section": "HOU-SS261-CRCP",
+        "Highway": "SS 261",
+        "sectionId": "HOU-SS261-CRCP",
+        "highway": "SS 261",
+        "District": "Houston",
+        "County": "Harris",
+        "GPS (Start)": "29°52'26.2\" N, 95°24'44.5\" W",
+        "GPS (End)": "29°49'36.8\" N, 95°24'38.3\" W",
+        "Pavement Type": "CRCP",
+        "Thickness (in.)": "9 inches",
+        "Thickness": "9 inches",
+        "Subbase Type": "1-in ASB + 6-in CTB",
+        "Base Type": "1-in ASB + 6-in CTB",
+        "Subgrade Type": "6-in LTS",
+        "Subgrade": "6-in LTS",
+        "CCSJ": "0110-06-151",
+        "CSJ": "0110-06-151",
+        "Construction Year": "1987",
+        "Const. Year": "1987",
+        "S/N": 4.0,
+        "ID": "HOU-SS261-CRCP",
+        "Title": "Evaluation of the Pavement Condition in SS 261 in Houston",
+        "Category": "Rehabilitation Strategies",
+        "Conducting Agency": "Texas Tech University, Center for Multidisciplinary Research in Transportation",
+        "Date of Evaluation": "16-Oct-25",
+        "Study Number": "0000035817-1",
+        "Summary": "The forensic evaluation assessed low PMIS scores on SS 261. Field testing (FWD, LTE, DCP, Coring) determined that the pavement structure and subgrade were generally in good condition. The low scores were primarily caused by surface-level distresses, specifically deteriorated repair joints and the use of AC patches, which carry high deduction penalties. The study analyzed four rehabilitation options, ranging from patch replacement to diamond grinding, to improve condition scores.",
+        "Keywords": "Pavement Evaluation, SS 261, Houston District, Harris County, CRCP, PMIS Score Improvement, Repair Joints, AC Patches, PCC Patches, FWD, LTE, DCP, Rehabilitation Strategies, Cost Analysis, 0000035817-1, CSJ 0110-06-151",
+        "x": -95.41236111111111,
+        "y": 29.873944444444444,
+        "index": 4,
+        "color": "black"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.41236111111111,
+          29.873944444444444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Test Section": "SJT-US83-RCC",
+        "Highway": "US 83",
+        "sectionId": "SJT-US83-RCC",
+        "highway": "US 83",
+        "District": "San Angelo",
+        "County": "Real",
+        "GPS (Start)": "29.7147875, -99.7632549",
+        "GPS (End)": "29.7243681, -99.7631364",
+        "Pavement Type": "Roller Compacted Concrete (RCC)",
+        "Thickness (in.)": "8.0 in (US 83), 7.5 in (RM 337)",
+        "Thickness": "8.0 in (US 83), 7.5 in (RM 337)",
+        "Subbase Type": "None (per plans) / Recycled (per TxDOT verbal)",
+        "Base Type": "None (per plans) / Recycled (per TxDOT verbal)",
+        "Subgrade Type": "8-in. CTS (4% Cement)",
+        "Subgrade": "8-in. CTS (4% Cement)",
+        "CCSJ": "0036-05-033",
+        "CSJ": "0036-05-033",
+        "Construction Year": "2016",
+        "Const. Year": "2016",
+        "S/N": 6.0,
+        "ID": "SJT-US83-RCC",
+        "Title": "Pavement Evaluation of Roller Compacted Concrete Pavement in Leakey",
+        "Category": "Specialized Pavement Systems Evaluation",
+        "Conducting Agency": "Texas Tech University, Center for Multidisciplinary Research in Transportation",
+        "Date of Evaluation": "9/13/2021",
+        "Study Number": "47-1XXIA003, 0000024741",
+        "Summary": "This study evaluated the first TxDOT RCC pavement on main lanes, located on US 83 RM 337. Visual surveys and FWD testing revealed widespread faulting and noise due to low Load Transfer Efficiency (LTE) and insufficient aggregate interlock at joints. CT scans of cores indicated significant density gradients, with air voids exceeding 20% at the bottom of the slab, potentially compromising fatigue life. Recommendations include avoiding RCC for main lanes until joint load transfer is improved and enforcing stricter compaction specifications.",
+        "Keywords": "Pavement Evaluation, RCC, Roller Compacted Concrete, Leakey, San Angelo District, Real County, US 83, RM 337, Faulting, Load Transfer Efficiency, LTE, Aggregate Interlock, CT Scan, Density Gradient, FWD, 0000024741, CSJ 0036-05-033",
+        "x": -99.7632549,
+        "y": 29.7147875,
+        "index": 6,
+        "color": "black"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -99.7632549,
+          29.7147875
+        ]
+      }
+    }
+  ]
+}
