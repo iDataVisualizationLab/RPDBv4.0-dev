@@ -89,7 +89,8 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
           if (!img.intId && img.file && img.blnKeep) {
             await uploadProxy(
               img.strUrlPath,
-              img.file
+              img.file,
+              resourceId ?? null
             );
           }
         }

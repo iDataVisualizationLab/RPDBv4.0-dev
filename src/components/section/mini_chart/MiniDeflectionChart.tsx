@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState, useRef } from 'react';
-import { fetchProxy, getDeflectionSurveysBySectionDataId } from '@/lib/api';
+import { getDeflectionSurveysBySectionDataId } from '@/lib/api';
 import {
   Chart as ChartJS,
   CategoryScale,

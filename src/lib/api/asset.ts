@@ -84,7 +84,7 @@ export async function uploadReport(
   if (link) form.append("link", link);
   form.append("basePath", basePath);
 
-  const res = await authFetch(`${API_BASE}/db/upload-report?resource_id=${encodeURIComponent(resourceId)}`, {
+  const res = await authFetch(`${API_BASE}/upload/pdf?resource_id=${encodeURIComponent(resourceId)}`, {
     method: "POST",
     body: form,
   });
@@ -106,7 +106,7 @@ export async function uploadPlanset(
   if (file) form.append("file", file);
   form.append("basePath", basePath);
 
-  const res = await authFetch(`${API_BASE}/db/upload-planset?resource_id=${encodeURIComponent(resourceId)}`, {
+  const res = await authFetch(`${API_BASE}/upload/zip?resource_id=${encodeURIComponent(resourceId)}`, {
     method: "POST",
     body: form,
   });

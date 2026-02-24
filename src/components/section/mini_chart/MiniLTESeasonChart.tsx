@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import { fetchProxy, getLTESurveysBySectionDataId, LTESurvey } from '@/lib/api';
-import { usePathname } from 'next/navigation';
+import {getLTESurveysBySectionDataId, LTESurvey } from '@/lib/api';
 import {
   Chart as ChartJS,
   CategoryScale,

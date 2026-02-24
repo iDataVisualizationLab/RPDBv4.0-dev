@@ -1,4 +1,4 @@
-export * from "./data";
+// export * from "./data";
 export * from "./users";
 export * from "./db";
 export * from "./resource";
@@ -11,6 +11,8 @@ export * from "./csj";
 export * from "./sectionDataAsset";
 export * from "./survey_images";
 export * from "./pmis";
+
+export * from "./files";
 
 
 

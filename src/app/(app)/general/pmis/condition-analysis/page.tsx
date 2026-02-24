@@ -2,30 +2,15 @@
 
 import type React from "react"
 import { useEffect, useState, useMemo, useCallback, useRef } from "react"
-import Papa from "papaparse"
 import { routePublic } from "@/config"
 import dynamic from "next/dynamic"
-import { group, sum } from "d3-array"
-import { debounce } from "lodash"
 import { components } from "react-select"
 import { useGlobalLoading } from "@/context/GlobalLoadingContext"
 import { useIsMobile } from "@/hooks/useIsMobile"
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer"
 import MapExplorerModal from "@/components/map-arcgis/MapExplorerModal"
 import GeoJSONLayer from "@arcgis/core/layers/GeoJSONLayer"
 import PopupTemplate from "@arcgis/core/PopupTemplate"
 import type MapView from "@arcgis/core/views/MapView"
-import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer"
-import Graphic from "@arcgis/core/Graphic"
-import { fetchProxy } from "@/lib/api";
 import {
   getAllHighwaysAndRoadbeds,
   getCountiesByHighwayAndRoadbed,
