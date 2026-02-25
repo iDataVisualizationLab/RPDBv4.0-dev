@@ -43,7 +43,8 @@ export function createYearLayerManager(
         const yearLayer = new GeoJSONLayer({
           id: `pmis-geojson-${year}`,
           title: `PMIS Data ${year}`,
-          url: `${API_BASE}/db/pmis/pmis_geojson_by_year?year=${year}&resource_id=1`,
+          url: `/files/geojsons_by_year/pmis_lines_${year}.geojson`,
+          // url: `${API_BASE}/db/pmis/pmis_geojson_by_year?year=${year}&resource_id=1`,
           popupTemplate: (baseLayerTemplate as any).popupTemplate,
           outFields: ['*'],
           renderer: (baseLayerTemplate as any).renderer,
