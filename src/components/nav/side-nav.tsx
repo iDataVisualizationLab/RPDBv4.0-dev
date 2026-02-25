@@ -10,7 +10,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion";
-import { route } from "@/config";
+import { route, routePublic } from "@/config";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
 import { useSideNavContext } from "@/context/SideNavContext";
@@ -38,7 +38,7 @@ const SideNav = () => {
       <div className="flex items-center gap-3 px-6 h-16">
         <Link href="/" className="flex items-center gap-3">
           <Image
-            src={`/img/txdot-logo.png`}
+            src={`${routePublic}/img/txdot-logo.png`}
             alt="Logo"
             width={32}
             height={32}

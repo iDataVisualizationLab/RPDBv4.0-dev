@@ -15,7 +15,7 @@ import { baseMaps } from '@/constants/mapConstants';
 import { logoutUser } from '@/lib/api/database/systems/users';
 import { clearAuth } from '@/lib/auth';
 
-import { route } from '@/config';
+import { route, routePublic } from '@/config';
 const sidebar = {
   open: (height = 1000) => ({
     clipPath: `circle(${height * 2 + 200}px at 100% 0)`,
@@ -77,7 +77,7 @@ const HeaderMobile = () => {
       {/* Mobile Top Header */}
       <div className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-[var(--theme-color)] text-[var(--theme-foreground)] h-12 px-4 md:hidden">
         <Link href="/" className="flex items-center gap-2">
-          <Image src={`${route}/img/txdot-logo.png`} width={24} height={24} className="rounded" alt="Logo" />
+          <Image src={`${routePublic}/img/txdot-logo.png`} width={24} height={24} className="rounded" alt="Logo" />
           <span className="font-medium text-base">RPDB</span>
         </Link>
 
