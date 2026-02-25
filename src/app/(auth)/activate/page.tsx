@@ -1,17 +1,13 @@
 "use client";
 export const dynamic = "force-dynamic";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useEffect, useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { activateUser } from "@/lib/api";
 import { resendActivationEmail } from "@/lib/api";
 import {getFrontendBaseUrl} from "@/config";
 
 export default function ActivatePage() {
-    // const searchParams = useSearchParams();
     const router = useRouter();
-    const pathname = usePathname();
-    // const token = searchParams.get("token");
-    // const emailFromUrl = searchParams.get("email") || "";
 
     const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
     const [message, setMessage] = useState("");
@@ -60,38 +56,6 @@ export default function ActivatePage() {
         doActivate();
     }, [router]);
     
-    // const frontendBaseUrl = useMemo(() => {
-    //     if (typeof window === "undefined") return "";
-    //     return window.location.href.replace(pathname, "");
-    // }, [pathname]);
-
-    // useEffect(() => {
-    //     if (!token) {
-    //         setStatus("error");
-    //         setMessage("No activation token provided.");
-    //         return;
-    //     }
-
-    //     async function doActivate() {
-    //         try {
-    //             const { msg } = await activateUser(token as string);
-    //             setStatus("success");
-    //             setMessage(msg || "Your account has been activated!");
-    //             setTimeout(() => router.push("/login"), 5000);
-    //         } catch (err: any) {
-    //             setStatus("error");
-    //             const msg = err.message || "Activation failed";
-    //             setMessage(msg);
-
-    //             if (msg.toLowerCase().includes("expired")) {
-    //                 setShowResend(true);
-    //             }
-    //         }
-    //     }
-
-    //     doActivate();
-    // }, [token, router]);
-
     async function handleResend() {
         setResendSuccess(null);
         setResendError(null);

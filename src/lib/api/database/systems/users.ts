@@ -1,4 +1,4 @@
-import { API_BASE, handleResponse } from "./index";
+import { API_BASE, handleResponse } from "@/lib/api";
 
 export type LoginResponse = {
   access_token: string;

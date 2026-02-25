@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { loginUser, resendActivationEmail } from "@/lib/api/users";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { loginUser, resendActivationEmail } from "@/lib/api/database/systems/users";
 import { getFrontendBaseUrl } from "@/config";
 
 export default function LoginPage() {
@@ -16,10 +16,6 @@ export default function LoginPage() {
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // const frontendBaseUrl = useMemo(() => {
-  //   if (typeof window === "undefined") return "";
-  //   return getFrontendBaseUrl()
-  // }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -8,7 +8,7 @@ import {
   deleteLTESurvey,
   LTESurvey,
   LTESaveError
-} from "@/lib/api/lte";
+} from "@/lib/api/database/sectiondata/lte";
 
 import LTECrackSection from "./lte/LTECrackSection";
 import LTESeasonSection from "./lte/LTESeasonSection";

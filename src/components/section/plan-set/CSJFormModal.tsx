@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaSave, FaTimes } from 'react-icons/fa';
 
-import type { CSJ } from '@/lib/api/csj';
-import { addCSJ, updateCSJ } from '@/lib/api/csj';
+import type { CSJ } from '@/lib/api/database/sectiondata/csj';
+import { addCSJ, updateCSJ } from '@/lib/api/database/sectiondata/csj';
 
 interface CSJFormModalProps {
   isOpen: boolean;

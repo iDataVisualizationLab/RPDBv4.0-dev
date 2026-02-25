@@ -1,5 +1,4 @@
 // app/special/categories.ts
-import { route } from '@/config';
 export const CATEGORY_CONFIG: Record<
   string,
   { title: string; modalTitle: string; geojsonPath: string; jsonReportPath: string }

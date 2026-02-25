@@ -1,5 +1,5 @@
-import { authFetch } from "./auth";
-import { API_BASE, handleResponse } from "./index";
+import { authFetch } from "../systems/auth";
+import { API_BASE, handleResponse } from "../../index";
 
 /* ============================================================
    Types

@@ -72,6 +72,14 @@ export interface SectionData {
   strVerticalAlignment?: string;
   strHorizontalAlignment?: string;
 
+  strConductedAgency?: string;
+  datStart?: string;
+  datEnd?: string;
+  datConductedDate?: string;
+  chrConductedDatePrecision?: "Y" | "M" | "D";
+  strSummary?: string;
+  strStudyNumber?: string;
+
   intNoOfLanes?: number;
   strSurveyedLane?: string;
 
@@ -125,6 +133,8 @@ export interface SectionDataDetail {
   datEnd?: string;
   datConductedDate?: string;
   chrConductedDatePrecision?: "Y" | "M" | "D";
+  strSummary?: string;
+  strStudyNumber?: string;
 
   intNoOfLanes?: number;
   strSurveyedLane?: string;
@@ -212,6 +222,8 @@ export interface SectionSavePayload {
   datEnd?: string;
   datConductedDate?: string;
   chrConductedDatePrecision?: "Y" | "M" | "D";
+  strSummary?: string;
+  strStudyNumber?: string;
 
   intNoOfLanes?: number;
   strSurveyedLane?: string;

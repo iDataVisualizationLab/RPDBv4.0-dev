@@ -2,7 +2,7 @@
 
 import AsyncSelect from 'react-select/async';
 import { useMemo, useEffect, useState } from 'react';
-import { searchHighways } from '@/lib/api/db';
+import { searchHighways } from '@/lib/api';
 
 type HighwayOption = {
   value: number;

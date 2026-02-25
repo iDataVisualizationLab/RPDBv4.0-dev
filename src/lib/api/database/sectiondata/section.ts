@@ -1,6 +1,5 @@
-import { authFetch } from "./auth";
-import { API_BASE, handleResponse } from "./index";
-import { SectionData, SectionDataSummary, SectionSavePayload, SectionDataDetail, Resource } from "./types/section";
+import { API_BASE, handleResponse, authFetch } from "@/lib/api";
+import { SectionData, SectionDataSummary, SectionSavePayload, SectionDataDetail, Resource } from "../../types/section";
 
 /**
  * Fetch section data by section type (numeric ID or text name).

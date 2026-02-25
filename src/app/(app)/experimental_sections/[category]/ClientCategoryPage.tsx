@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { useGlobalLoading } from "@/context/GlobalLoadingContext";
 import SectionClientWrapper from "@/components/section/SectionClientWrapper";
-import { route } from "@/config";
 import { CATEGORY_CONFIG } from "@/app/(app)/experimental_sections/categories";
 
 export default function ClientCategoryPage({ category }: { category: string }) {

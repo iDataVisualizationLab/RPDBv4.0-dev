@@ -8,7 +8,7 @@ import {
     deleteDeflectionSurvey,
     type DeflectionSurvey,
     type DeflectionSaveError
-} from '@/lib/api/deflection';
+} from '@/lib/api/database/sectiondata/deflection';
 import { usePermission } from '@/hooks/usePermission';
 import DeflectionEditModal from './deflection/DeflectionEditModal';
 import { FaEdit } from 'react-icons/fa';

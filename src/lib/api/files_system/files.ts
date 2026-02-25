@@ -1,5 +1,4 @@
-import { API_BASE, handleResponse } from "./index";
-import { authFetch } from "./auth";
+import { API_BASE, handleResponse, authFetch } from "@/lib/api";
 
 
 export async function fetchProxy<T = any>(

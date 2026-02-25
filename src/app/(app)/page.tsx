@@ -3,11 +3,10 @@ import React, { useEffect, useState, useMemo } from 'react';
 import PopupTemplate from '@arcgis/core/PopupTemplate';
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer';
 import GeoJSONLayer from '@arcgis/core/layers/GeoJSONLayer';
-import { routePublic } from '@/config';
 import HelpButton from '@/components/HelpButton';
 import { useGlobalLoading } from '@/context/GlobalLoadingContext';
 import MapExplorerModal from '@/components/map-arcgis/MapExplorerModal';
-import { setupArcGisAuth } from '@/lib/api/auth';
+import { setupArcGisAuth } from '@/lib/api/database/systems/auth';
 import { API_BASE } from '@/lib/api';
 
 const MainMapPage = () => {

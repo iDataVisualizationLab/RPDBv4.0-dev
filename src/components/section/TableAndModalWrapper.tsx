@@ -17,7 +17,7 @@ import { usePathname } from 'next/navigation';
 import { useDialog } from '@/context/ModalContext'
 import InfoEditModal from './info/InfoEditModal';
 import { useSideNavContext } from '@/context/SideNavContext';
-import { deleteSection } from '@/lib/api/section';
+import { deleteSection } from '@/lib/api/database/sectiondata/section';
 import { SectionData, SectionDataSummary } from '@/lib/api/types';
 
 interface TableAndModalWrapperProps {

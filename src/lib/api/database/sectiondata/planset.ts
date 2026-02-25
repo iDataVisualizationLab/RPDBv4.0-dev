@@ -1,6 +1,4 @@
-// lib/api/planset.ts
-import { authFetch } from "./auth";
-import { API_BASE, handleResponse } from "./index";
+import { API_BASE, handleResponse, authFetch } from "@/lib/api";
 
 /* ============================================================
    Types

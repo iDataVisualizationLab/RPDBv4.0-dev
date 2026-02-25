@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaPlus, FaTrash } from 'react-icons/fa';
 
-import type { DeflectionSurvey, DeflectionSaveError } from '@/lib/api/deflection';
+import type { DeflectionSurvey, DeflectionSaveError } from '@/lib/api/database/sectiondata/deflection';
 
 import { useDialog } from '@/context/ModalContext';
 interface Props {

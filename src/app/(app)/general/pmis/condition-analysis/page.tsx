@@ -18,7 +18,7 @@ import {
   SegmentWithRMAndDisplacement,
   getPmisYearlyScores,
   PmisYearlyScoresRow
-} from "@/lib/api/pmis"
+} from "@/lib/api/database/pmis/pmis"
 import { useSideNavContext } from "@/context/SideNavContext"
 import { zoomToHighwayCounty as zoomToHwyCnty } from "@/lib/map/zoom";
 

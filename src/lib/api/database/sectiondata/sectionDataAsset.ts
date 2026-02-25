@@ -1,5 +1,5 @@
-import { authFetch } from "./auth";
-import { API_BASE, CSJ, handleResponse } from "./index";
+import { API_BASE, handleResponse, authFetch } from "@/lib/api";
+import { CSJ } from "@/lib/api";
 
 /* ============================================================
    TYPES

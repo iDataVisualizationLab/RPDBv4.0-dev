@@ -1,5 +1,4 @@
-import { authFetch } from "./auth";
-import { API_BASE, handleResponse } from "./index";
+import { API_BASE, handleResponse, authFetch } from "@/lib/api";
 
 /**
  * Get section type hierarchy (nested tree)

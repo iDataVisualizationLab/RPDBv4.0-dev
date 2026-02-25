@@ -2,7 +2,9 @@
 import { refreshToken as doRefreshToken } from './users'; // your function below
 import { jwtDecode } from 'jwt-decode';
 import esriConfig from "@arcgis/core/config";
-import { API_BASE } from '.';
+import { API_BASE } from "@/lib/api";
+
+
 type JWT = { exp: number };
 
 function isTokenExpiringSoon(token: string, withinSec = 60) {

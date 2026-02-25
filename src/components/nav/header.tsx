@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { baseMaps } from '@/constants/mapConstants';
 import { themes, type Theme } from '@/constants/themeConstants';
 import { useMap } from '@/context/MapContext';
-import { logoutUser } from '@/lib/api/users';
+import { logoutUser } from '@/lib/api/database/systems/users';
 import { clearAuth } from '@/lib/auth';
 import { sideApps } from './sideApps';
 export default function Header() {

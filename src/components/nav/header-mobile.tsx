@@ -12,7 +12,7 @@ import { motion, useCycle } from 'framer-motion';
 import { useMap } from '@/context/MapContext';
 import { themes, type Theme } from '@/constants/themeConstants';
 import { baseMaps } from '@/constants/mapConstants';
-import { logoutUser } from '@/lib/api/users';
+import { logoutUser } from '@/lib/api/database/systems/users';
 import { clearAuth } from '@/lib/auth';
 
 import { route } from '@/config';

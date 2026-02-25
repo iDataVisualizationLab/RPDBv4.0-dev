@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaPlus, FaTrash } from 'react-icons/fa';
-import { LTESurvey, saveLTESurvey, deleteLTESurvey, LTESaveError } from '@/lib/api/lte';
+import { LTESurvey, saveLTESurvey, deleteLTESurvey, LTESaveError } from '@/lib/api/database/sectiondata/lte';
 import { useDialog } from '@/context/ModalContext';
 
 /* ============================================================

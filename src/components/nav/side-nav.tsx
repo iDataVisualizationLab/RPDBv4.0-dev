@@ -38,7 +38,7 @@ const SideNav = () => {
       <div className="flex items-center gap-3 px-6 h-16">
         <Link href="/" className="flex items-center gap-3">
           <Image
-            src={`${route}/img/txdot-logo.png`}
+            src={`/img/txdot-logo.png`}
             alt="Logo"
             width={32}
             height={32}
