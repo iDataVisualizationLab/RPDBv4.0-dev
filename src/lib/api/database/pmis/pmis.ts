@@ -333,3 +333,97 @@ export async function getPmisTableByYear(
 
   return handleResponse<PmisTableRow[]>(res);
 }
+
+/* ============================================================
+   PMIS – Pre-computed Heatmap Rankings
+============================================================ */
+
+export interface HeatmapRankingItem {
+  rank: number;
+  highway: string;
+  location: string;
+  score: number;
+  hasScore: boolean;
+  avgCondition: number;
+  avgDistress: number;
+  avgRide: number;
+  avgAadt: number;
+  avgCost: number;
+}
+
+export interface HeatmapRankingsResponse {
+  items: HeatmapRankingItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/**
+ * Get paginated pre-computed heatmap rankings.
+ *
+ * Backend:
+ *   GET /db/pmis/heatmap-rankings?resource_id=1&view_type=county&mechanism_id=sum-of-differences&metric_key=condition&sort_order=desc&page=1&page_size=20
+ */
+export async function getHeatmapRankings(
+  resourceId: number,
+  viewType: "county" | "district",
+  mechanismId: string,
+  metricKey: string,
+  options?: {
+    sortOrder?: "asc" | "desc";
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }
+): Promise<HeatmapRankingsResponse> {
+  const params = new URLSearchParams({
+    resource_id: String(resourceId),
+    view_type: viewType,
+    mechanism_id: mechanismId,
+    metric_key: metricKey,
+  });
+
+  if (options?.sortOrder) params.append("sort_order", options.sortOrder);
+  if (options?.search) params.append("search", options.search);
+  if (options?.page) params.append("page", String(options.page));
+  if (options?.pageSize) params.append("page_size", String(options.pageSize));
+
+  const res = await authFetch(
+    `${API_BASE}/db/pmis/heatmap-rankings?${params.toString()}`
+  );
+
+  return handleResponse<HeatmapRankingsResponse>(res);
+}
+
+export interface HeatmapSegmentRow extends PmisTableRow {
+  LOCATION_NAME: string;
+}
+
+/**
+ * Get raw segment data for specific highway-location pairs (for MiniSegmentChart).
+ *
+ * Backend:
+ *   POST /db/pmis/heatmap-segments?resource_id=1
+ *   Body: { viewType: "county", pairs: [{ highway: "IH 0035 1", location: "Williamson" }] }
+ */
+export async function getHeatmapSegments(
+  resourceId: number,
+  viewType: "county" | "district",
+  pairs: { highway: string; location: string }[]
+): Promise<HeatmapSegmentRow[]> {
+  const params = new URLSearchParams({
+    resource_id: String(resourceId),
+  });
+
+  const res = await authFetch(
+    `${API_BASE}/db/pmis/heatmap-segments?${params.toString()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ viewType, pairs }),
+    }
+  );
+
+  return handleResponse<HeatmapSegmentRow[]>(res);
+}

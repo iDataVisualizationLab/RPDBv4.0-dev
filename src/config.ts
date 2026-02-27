@@ -8,6 +8,8 @@ export const routePublic = process.env.NEXT_PUBLIC_DEPLOYMENT === "PRODUCTION"
     : "";
 export const BASE_PATH = process.env.BASE_PATH || '';
 
+export const USE_PRECOMPUTED_RANKINGS = true
+
 export function getFrontendBaseUrl() {
   if (typeof window === 'undefined') return '';
   return `${window.location.origin}${BASE_PATH}`;

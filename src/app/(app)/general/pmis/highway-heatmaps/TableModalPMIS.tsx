@@ -18,6 +18,14 @@ import {
   buildMechanisms,
   metricLabelMap,
 } from "@/lib/highway-heatmap/rankingMechanism"
+import { USE_PRECOMPUTED_RANKINGS } from "@/config"
+import {
+  getHeatmapRankings,
+  getHeatmapSegments,
+  type HeatmapRankingsResponse,
+  type HeatmapRankingItem,
+  type HeatmapSegmentRow,
+} from "@/lib/api/database/pmis/pmis"
 
 
 export const getScoreCategory = (scoreType: string, score: number): string => {
@@ -252,6 +260,7 @@ interface TableModalPMISProps {
   onDataProcessed?: (data: ProcessedFeature[]) => void
   onSegmentDataReady?: (data: Map<string, PMISFeature[]>) => void
   onAvailableHighwaysReady?: (highways: Set<string>) => void
+  resourceId?: number
 }
 
 type SortDirection = "asc" | "desc" | null
@@ -455,6 +464,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
   onDataProcessed,
   onSegmentDataReady,
   onAvailableHighwaysReady,
+  resourceId,
 }) => {
   const [loading, setLoading] = useState(true)
   const [availableHighways, setAvailableHighways] = useState<Set<string>>(new Set())
@@ -468,6 +478,13 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
   const [internalViewType, setInternalViewType] = useState<'county' | 'district'>('county')
   const [clickedMapKey, setClickedMapKey] = useState<string | null>(null)
   const isMounted = useRef(true)
+
+  // ─── API mode state (pre-computed rankings) ──────────────────────
+  const [rankingResponse, setRankingResponse] = useState<HeatmapRankingsResponse | null>(null)
+  const [apiSegments, setApiSegments] = useState<Map<string, PMISFeature[]>>(new Map())
+  const [apiSegmentsBridged, setApiSegmentsBridged] = useState<Map<string, PMISFeature[]>>(new Map())
+  const [isLoadingRankings, setIsLoadingRankings] = useState(USE_PRECOMPUTED_RANKINGS)
+  const [isLoadingSegments, setIsLoadingSegments] = useState(false)
 
   // Ranking state
   const [selectedMechanismId, setSelectedMechanismId] = useState<string>("sum-of-differences")
@@ -508,6 +525,9 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
   // --- segment map: unify key to formatted location for BOTH views ***
   const segmentDataByHighwayCounty = useMemo(() => {
+    // In API mode, segment data is fetched per-page from the API
+    if (USE_PRECOMPUTED_RANKINGS) return apiSegments
+
     const map = new Map<string, PMISFeature[]>()
     if (!features || features.length === 0) return map
 
@@ -527,21 +547,24 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
     onSegmentDataReady?.(map)
     return map
-  }, [features, formatCountyName, viewType, onSegmentDataReady])
+  }, [features, formatCountyName, viewType, onSegmentDataReady, apiSegments])
 
   const segmentDataByHighwayCountyBridged = useMemo(() => {
+    // In API mode, bridged data is pre-computed when segments are fetched
+    if (USE_PRECOMPUTED_RANKINGS) return apiSegmentsBridged
+
     const bridgedMap = new Map<string, PMISFeature[]>()
     for (const [key, segs] of segmentDataByHighwayCounty) {
       bridgedMap.set(key, bridgeGapsForSegments(segs))
     }
     return bridgedMap
-  }, [segmentDataByHighwayCounty])
+  }, [segmentDataByHighwayCounty, apiSegmentsBridged])
 
-  // Memoize interestingness calculations separately for better performance
+  // Memoize interestingness calculations separately for better performance (CSV mode only)
   const interestingnessCache = useMemo(() => {
     const cache = new Map<string, number>()
 
-    if (processedData.length === 0) return cache
+    if (USE_PRECOMPUTED_RANKINGS || processedData.length === 0) return cache
 
     processedData.forEach((item) => {
       const key = `${item.highway}|${item.formattedCounty}`
@@ -577,9 +600,11 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     return cache
   }, [processedData, segmentDataByHighwayCounty, fields])
 
-  // Memoize pair metrics
+  // Memoize pair metrics (CSV mode only)
   const pairMetrics = useMemo(() => {
     const metrics = new Map<string, { numYears: number; refLength: number; dataAvail: number }>()
+
+    if (USE_PRECOMPUTED_RANKINGS) return metrics
 
     for (const [key, segments] of segmentDataByHighwayCounty) {
       if (segments.length === 0) continue
@@ -617,6 +642,9 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
   }, [segmentDataByHighwayCounty])
 
   const processedDataWithMetrics = useMemo(() => {
+    // In API mode, processedData already has everything needed
+    if (USE_PRECOMPUTED_RANKINGS) return processedData
+
     return processedData.map((item) => {
       const key = `${item.highway}|${item.formattedCounty}`
       const met = pairMetrics.get(key) || { numYears: 0, refLength: 0, dataAvail: 0 }
@@ -683,9 +711,11 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     return Object.values(processed)
   }, [fields, formatCountyName, viewType])
 
-  // Dynamically aggregate data from features prop (combined PMIS + Concrete data)
-  // This replaces the previous CSV-based loading to support runtime data combining
+  // Dynamically aggregate data from features prop (combined PMIS + Concrete data) — CSV mode only
   useEffect(() => {
+    // In API mode, data comes from getHeatmapRankings — skip CSV aggregation
+    if (USE_PRECOMPUTED_RANKINGS) return
+
     // If features are provided, aggregate them dynamically
     if (features && features.length > 0) {
       const aggregated: {
@@ -771,8 +801,10 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     }
   }, [features, viewType, fields, formatCountyName, onDataProcessed])
 
-  // Fetch highway availability
+  // Fetch highway availability (skip in API mode — not needed for pre-computed rankings)
   useEffect(() => {
+    if (USE_PRECOMPUTED_RANKINGS) return
+
     const fetchGeoJSONData = async () => {
       try {
         const response = await fetch(`${API_GET_PROXY}/general/pmis_lines_latest.geojson`)
@@ -796,6 +828,113 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
     fetchGeoJSONData()
   }, [onAvailableHighwaysReady])
+
+  // ─── API mode: fetch pre-computed rankings ─────────────────────────
+  useEffect(() => {
+    if (!USE_PRECOMPUTED_RANKINGS || !resourceId) return
+
+    let cancelled = false
+    const metricKey = selectedMechanismId === "alpha-az" ? "none" : selectedRankingMetric
+
+    console.log(`[HeatmapRankings] API mode — fetching page ${currentPage} | ${viewType} | ${selectedMechanismId} | ${metricKey}`)
+    setIsLoadingRankings(true)
+
+    getHeatmapRankings(resourceId, viewType, selectedMechanismId, metricKey, {
+      sortOrder: (sortDirection as "asc" | "desc") ?? (selectedMechanismId === "alpha-az" ? "asc" : "desc"),
+      search: searchTerm || undefined,
+      page: currentPage,
+      pageSize: itemsPerPage,
+    })
+      .then((response) => {
+        if (cancelled) return
+        console.log(`[HeatmapRankings] Received ${response.items.length} items (${response.totalCount} total, page ${response.page}/${response.totalPages})`)
+        setRankingResponse(response)
+
+        // Convert ranking items to ProcessedFeature[] for rendering
+        const apiProcessed: ProcessedFeature[] = response.items.map((item) => {
+          const scores: { [key: string]: ScoreData } = {}
+
+          const metricMap: [string, number, string][] = [
+            ["TX_CONDITION_SCORE", item.avgCondition, "condition"],
+            ["TX_DISTRESS_SCORE", item.avgDistress, "distress"],
+            ["TX_RIDE_SCORE", item.avgRide, "ride"],
+            ["TX_AADT_CURRENT", item.avgAadt, "aadt"],
+            ["TX_MAINTENANCE_COST_AMT", item.avgCost, "cost"],
+          ]
+
+          for (const [field, value, scoreType] of metricMap) {
+            if (value != null && value > 0) {
+              const category = getScoreCategory(scoreType, value)
+              const color = getCategoryColor(category, scoreType)
+              scores[field] = { value: Math.round(value * 100) / 100, category, color }
+            } else {
+              scores[field] = { value: 0, category: "No Data", color: "rgb(240, 240, 240)" }
+            }
+          }
+
+          return {
+            highway: item.highway,
+            county: item.location,
+            formattedCounty: item.location,
+            scores,
+          }
+        })
+
+        setProcessedData(apiProcessed)
+        setLoading(false)
+        onDataProcessed?.(apiProcessed)
+
+        // Now fetch segment data for the visible rows
+        if (response.items.length > 0) {
+          setIsLoadingSegments(true)
+          const pairs = response.items.map((item) => ({
+            highway: item.highway,
+            location: item.location,
+          }))
+
+          getHeatmapSegments(resourceId, viewType, pairs)
+            .then((segmentRows) => {
+              if (cancelled) return
+
+              // Group segments by highway|location
+              const segMap = new Map<string, PMISFeature[]>()
+              for (const row of segmentRows) {
+                const key = `${row.TX_SIGNED_HIGHWAY_RDBD_ID}|${row.LOCATION_NAME}`
+                if (!segMap.has(key)) segMap.set(key, [])
+                segMap.get(key)!.push({ properties: row } as PMISFeature)
+              }
+              setApiSegments(segMap)
+              onSegmentDataReady?.(segMap)
+
+              // Bridge gaps for each group
+              const bridgedMap = new Map<string, PMISFeature[]>()
+              for (const [key, segs] of segMap) {
+                bridgedMap.set(key, bridgeGapsForSegments(segs))
+              }
+              setApiSegmentsBridged(bridgedMap)
+              setIsLoadingSegments(false)
+            })
+            .catch((err) => {
+              if (cancelled) return
+              console.error("Failed to fetch heatmap segments:", err)
+              setIsLoadingSegments(false)
+            })
+        }
+
+        setIsLoadingRankings(false)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        console.error("Failed to fetch heatmap rankings:", err)
+        setIsLoadingRankings(false)
+        setLoading(false)
+      })
+
+    return () => { cancelled = true }
+  }, [
+    resourceId, viewType, selectedMechanismId, selectedRankingMetric,
+    sortDirection, searchTerm, currentPage, itemsPerPage,
+  ])
 
   const reformatHighwayName = useCallback((highway: string): string => {
     const lastSpaceIndex = highway.lastIndexOf(" ")
@@ -838,8 +977,10 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     addChart({ highway, county, field }, scoreValue)
   }, [processedDataWithMetrics, addChart])
 
-  // Build synthetic features for ranking
+  // Build synthetic features for ranking (CSV mode only — API mode rankings are pre-computed)
   const syntheticFeatures: FeatureLike[] = useMemo(() => {
+    if (USE_PRECOMPUTED_RANKINGS) return []
+
     return processedDataWithMetrics.map((row) => {
       const props: Record<string, unknown> = {
         TX_CONDITION_SCORE: row.scores?.["TX_CONDITION_SCORE"]?.value ?? null,
@@ -854,8 +995,10 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     })
   }, [processedDataWithMetrics])
 
-  // Build mechanisms whenever data/view/metric changes
+  // Build mechanisms whenever data/view/metric changes (CSV mode only)
   const { mechanisms, errors: rankingErrors } = useMemo(() => {
+    if (USE_PRECOMPUTED_RANKINGS) return { mechanisms: [], errors: [] }
+
     return buildMechanisms(syntheticFeatures, {
       metric: selectedRankingMetric,
       getSegmentsForPair: (hwy: string, loc: string) =>
@@ -873,6 +1016,18 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
   // score lookup
   const scoreLookup = useMemo(() => {
+    // In API mode, build lookup from ranking response
+    if (USE_PRECOMPUTED_RANKINGS) {
+      const map = new Map<string, { score: number; hasScore: boolean }>()
+      if (rankingResponse) {
+        for (const item of rankingResponse.items) {
+          const key = `${item.highway}|${item.location}`
+          map.set(key, { score: item.score, hasScore: item.hasScore })
+        }
+      }
+      return map
+    }
+
     if (azMode) {
       const map = new Map<string, { score: number; hasScore: boolean }>()
       for (const feat of syntheticFeatures) {
@@ -900,7 +1055,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
       }
     }
     return map
-  }, [azMode, selectedMechanismId, mechanisms, syntheticFeatures])
+  }, [azMode, selectedMechanismId, mechanisms, syntheticFeatures, rankingResponse])
 
   // Sync external search prop with local state
   useEffect(() => {
@@ -913,8 +1068,10 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     setSearch(localSearch) // Update parent
   }
 
-  // Optimized filtering
+  // Optimized filtering (CSV mode: client-side filter; API mode: server already filtered)
   const filteredData = useMemo(() => {
+    if (USE_PRECOMPUTED_RANKINGS) return processedDataWithMetrics
+
     if (searchTerm === "") return processedDataWithMetrics
 
     const lowercasedSearchTerm = searchTerm.toLowerCase()
@@ -994,6 +1151,9 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
   }, [sortColumn, sortDirection])
 
   const sortedData = useMemo(() => {
+    // In API mode, data is already sorted server-side
+    if (USE_PRECOMPUTED_RANKINGS) return filteredData
+
     if (selectedMechanismId === "alpha-az") {
       const dir = sortDirection ?? "asc"
       return [...filteredData].sort((a, b) => {
@@ -1030,8 +1190,16 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
     return [...filteredData]
   }, [filteredData, sortDirection, selectedMechanismId, scoreLookup])
 
-  const totalPages = Math.ceil(sortedData.length / itemsPerPage)
+  const totalPages = USE_PRECOMPUTED_RANKINGS
+    ? (rankingResponse?.totalPages ?? 1)
+    : Math.ceil(sortedData.length / itemsPerPage)
+  const totalItemCount = USE_PRECOMPUTED_RANKINGS
+    ? (rankingResponse?.totalCount ?? 0)
+    : sortedData.length
   const visibleRows = useMemo(() => {
+    // In API mode, sortedData already contains only the current page's items
+    if (USE_PRECOMPUTED_RANKINGS) return sortedData
+
     const startIndex = (currentPage - 1) * itemsPerPage
     const endIndex = startIndex + itemsPerPage
     return sortedData.slice(startIndex, endIndex)
@@ -1373,7 +1541,16 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
       {/* Body container (below search) */}
       <div className="flex-grow overflow-hidden bg-white relative">
-        {sortedData.length === 0 ? (
+        {/* API mode: show loading spinner while fetching rankings */}
+        {isLoadingRankings && sortedData.length === 0 && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80">
+            <div className="flex flex-col items-center">
+              <FaSpinner className="animate-spin text-blue-500" size={24} />
+              <p className="mt-2 text-sm text-gray-600">Loading rankings...</p>
+            </div>
+          </div>
+        )}
+        {(sortedData.length === 0 && !isLoadingRankings) ? (
           <div className="flex items-center justify-center h-32">
             {loading ? <FaSpinner className="animate-spin mx-auto" /> : <div className="text-gray-500">No records found</div>}
           </div>
@@ -1415,7 +1592,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
                 <div className="border-t bg-white py-2 px-2 flex-shrink-0">
                   <div className="flex flex-col gap-2">
                     <div className="text-xs text-gray-700 text-center">
-                      Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedData.length)} of {sortedData.length}
+                      Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalItemCount)} of {totalItemCount}
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <button
@@ -1551,7 +1728,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
                 <div className="border-t bg-gray-50 py-3 px-4 mt-auto">
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-gray-700">
-                      Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedData.length)} of {sortedData.length} results
+                      Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalItemCount)} of {totalItemCount} results
                     </div>
                     <div className="flex items-center gap-2">
                       <button

@@ -3,7 +3,7 @@
 import type React from "react"
 import { useEffect, useState, useCallback, useRef, useMemo } from "react"
 import { useResizeDetector } from "react-resize-detector"
-import { routePublic } from "@/config"
+import { routePublic, USE_PRECOMPUTED_RANKINGS } from "@/config"
 import TableModalPMIS from "./TableModalPMIS"
 import MapExplorerModal from "@/components/map-arcgis/MapExplorerModal"
 import PopupTemplate from '@arcgis/core/PopupTemplate'
@@ -113,8 +113,15 @@ const EXP3: React.FC = () => {
     if (width && height) setContainerDimensions({ width, height })
   }, [width, height])
 
-  // ─── Load PMIS features from both CSVs and combine at runtime ───────────────────────
+  // ─── Load PMIS features from both CSVs and combine at runtime (CSV mode only) ───────
   useEffect(() => {
+    // In API mode, skip CSV loading entirely — data comes from backend
+    if (USE_PRECOMPUTED_RANKINGS) {
+      setIsDecompressing(false)
+      setIsPmisLoaded(true)
+      return
+    }
+
     setIsPmisLoaded(false)
     setIsDecompressing(true)
 
@@ -378,8 +385,9 @@ const EXP3: React.FC = () => {
       onDataProcessed={handleTableDataProcessed}
       onSegmentDataReady={setSegmentDataByHighwayCounty}
       onAvailableHighwaysReady={setAvailableHighways}
+      resourceId={selectedResource ?? 5}
     />
-  ), [containerDimensions, handleAddChart, activeHeatMapData, showMapModal, mapModalOpen, mapModalInfo, debouncedTableSearch, pmisFeatures, viewType, handleTableDataProcessed])
+  ), [containerDimensions, handleAddChart, activeHeatMapData, showMapModal, mapModalOpen, mapModalInfo, debouncedTableSearch, pmisFeatures, viewType, handleTableDataProcessed, selectedResource])
 
   // ─── Layout ────────────────────────────────────────────────────────────
   // Use the same TableModalPMIS for both mobile and desktop - it's now responsive
@@ -514,8 +522,8 @@ const EXP3: React.FC = () => {
       >
         {/* <div ref={containerRef}  className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow p-4 bg-gray-100"> */}
         <div className="relative h-full overflow-hidden rounded-lg shadow-md border border-gray-200 bg-white">
-          {/* Decompression overlay - covers only PMIS Data panel */}
-          {isDecompressing && (
+          {/* Decompression overlay - covers only PMIS Data panel (CSV mode only) */}
+          {!USE_PRECOMPUTED_RANKINGS && isDecompressing && (
             <div className="absolute inset-0 z-50 flex items-center justify-center bg-white">
               <div className="flex flex-col items-center justify-center">
                 <div className="h-6 w-6 rounded-full border-2 border-gray-300 border-t-blue-500 animate-spin"></div>
@@ -571,7 +579,11 @@ const EXP3: React.FC = () => {
                     highway={data.highway}
                     county={data.county}
                     selectedScores={data.scores}
-                    features={pmisFeatures}
+                    features={
+                      USE_PRECOMPUTED_RANKINGS
+                        ? (segmentDataByHighwayCounty.get(`${data.highway}|${data.county}`) || [])
+                        : pmisFeatures
+                    }
                     onClose={() =>
                       setActiveHeatMapData((prev) =>
                         prev.filter((item) => item.id !== data.id),
