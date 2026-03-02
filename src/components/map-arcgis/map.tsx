@@ -321,29 +321,52 @@ const MapComponent: React.FC<MapComponentProps> = ({
           onMapLoaded(map, view);
         }
 
+        // // Initialize year layer manager if yearDropdown is provided
+        // if (yearDropdown) {
+        //   const pmis = view.map.layers.find((lyr: any) => pmisNames.has(lyr.title)) as any;
+        //   if (pmis) {
+        //     console.log("Initializing year layer manager with preloading...");
+        //     yearLayerManagerRef.current = createYearLayerManager(view, pmis);
+
+        //     // Hide the base PMIS layer since we'll be using year-specific layers
+        //     pmis.visible = false;
+
+        //     // Preload all years in background
+        //     yearLayerManagerRef.current.preloadYears(yearDropdown.years, pmis).then(() => {
+        //       console.log("All year layers preloaded successfully");
+
+        //       // Set initial year to the selected year (instant, no fade)
+        //       if (yearDropdown.selectedYear) {
+        //         yearLayerManagerRef.current?.transitionToYear(yearDropdown.selectedYear, 0).then(() => {
+        //           console.log(`Initial year set to ${yearDropdown.selectedYear}`);
+        //         });
+        //       }
+        //     }).catch((error) => {
+        //       console.error("Error preloading year layers:", error);
+        //     });
+        //   }
+        // }
         // Initialize year layer manager if yearDropdown is provided
         if (yearDropdown) {
           const pmis = view.map.layers.find((lyr: any) => pmisNames.has(lyr.title)) as any;
           if (pmis) {
-            console.log("Initializing year layer manager with preloading...");
+            console.log("Initializing year layer manager (lazy load mode)...");
             yearLayerManagerRef.current = createYearLayerManager(view, pmis);
 
-            // Hide the base PMIS layer since we'll be using year-specific layers
+            // Hide base PMIS layer (we will use dynamic year layers instead)
             pmis.visible = false;
 
-            // Preload all years in background
-            yearLayerManagerRef.current.preloadYears(yearDropdown.years, pmis).then(() => {
-              console.log("All year layers preloaded successfully");
-
-              // Set initial year to the selected year (instant, no fade)
-              if (yearDropdown.selectedYear) {
-                yearLayerManagerRef.current?.transitionToYear(yearDropdown.selectedYear, 0).then(() => {
+            // Immediately load selected year (no preload)
+            if (yearDropdown.selectedYear) {
+              yearLayerManagerRef.current
+                .transitionToYear(yearDropdown.selectedYear, 0)
+                .then(() => {
                   console.log(`Initial year set to ${yearDropdown.selectedYear}`);
+                })
+                .catch((error) => {
+                  console.error("Error setting initial year:", error);
                 });
-              }
-            }).catch((error) => {
-              console.error("Error preloading year layers:", error);
-            });
+            }
           }
         }
       });
