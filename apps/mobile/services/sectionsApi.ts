@@ -64,26 +64,26 @@ export interface DocumentCategory {
 
 // Category configurations
 export const SPECIAL_SECTIONS_CATEGORIES = [
-  { id: 'active_crack_control_sections', title: 'Active Crack Control', geojsonPath: '/special_sections/active_crack_control_sections/excel_files/active_crack_control_info.geojson' },
-  { id: 'bonded_concrete_overlay', title: 'Bonded Concrete Overlay', geojsonPath: '/special_sections/bonded_concrete_overlay/excel_files/bonded_overlay_info.geojson' },
-  { id: 'cast-in-place_prestressed_pavement', title: 'Cast-in-Place Prestressed', geojsonPath: '/special_sections/cast-in-place_prestressed_pavement/excel_files/cast-in-place_prestressed_pavement_info.geojson' },
-  { id: 'fast_track_CRCP', title: 'Fast Track CRCP', geojsonPath: '/special_sections/fast_track_CRCP/excel_files/fast_track_pavement_info.geojson' },
-  { id: 'LTPP_sections', title: 'LTPP Sections', geojsonPath: '/special_sections/LTPP_sections/excel_files/ltpp_sections_info.geojson' },
-  { id: 'next_generation_concrete_surfacing', title: 'Next Gen Concrete Surface', geojsonPath: '/special_sections/next_generation_concrete_surfacing/excel_files/ngcs_info.geojson' },
-  { id: 'precast_pavement', title: 'Precast Concrete Pavement', geojsonPath: '/special_sections/precast_pavement/excel_files/precast_pavement_info.geojson' },
-  { id: 'recycled_concrete_aggregate_pavement', title: 'Recycled Concrete Aggregate', geojsonPath: '/special_sections/recycled_concrete_aggregate_pavement/excel_files/recycled_concrete_pavement_info.geojson' },
-  { id: 'roller_compacted_concrete_pavement', title: 'Roller Compacted Concrete', geojsonPath: '/special_sections/roller_compacted_concrete_pavement/excel_files/rccp_info.geojson' },
-  { id: 'two_lift_CRCP', title: 'Two-Lift CRCP', geojsonPath: '/special_sections/two_lift_CRCP/excel_files/two_lift_section_info.geojson' },
-  { id: 'unbonded_concrete_overlay', title: 'Unbonded Concrete Overlay', geojsonPath: '/special_sections/unbonded_concrete_overlay/excel_files/unbonded_overlay_info.geojson' },
-  { id: 'whitetopping', title: 'Whitetopping', geojsonPath: '/special_sections/whitetopping/excel_files/whitetopping_info.geojson' },
+  { id: 'active_crack_control_sections', title: 'Active Crack Control', geojsonPath: '/special_sections/active_crack_control_sections/excel_files/active_crack_control_info.geojson', dbTypeName: 'Active Crack Control' },
+  { id: 'bonded_concrete_overlay', title: 'Bonded Concrete Overlay', geojsonPath: '/special_sections/bonded_concrete_overlay/excel_files/bonded_overlay_info.geojson', dbTypeName: 'Bonded Concrete Overlay' },
+  { id: 'cast-in-place_prestressed_pavement', title: 'Cast-in-Place Prestressed', geojsonPath: '/special_sections/cast-in-place_prestressed_pavement/excel_files/cast-in-place_prestressed_pavement_info.geojson', dbTypeName: 'Cast-in-Place Prestressed Pavement' },
+  { id: 'fast_track_CRCP', title: 'Fast Track CRCP', geojsonPath: '/special_sections/fast_track_CRCP/excel_files/fast_track_pavement_info.geojson', dbTypeName: 'Fast Track CRCP' },
+  { id: 'LTPP_sections', title: 'LTPP Sections', geojsonPath: '/special_sections/LTPP_sections/excel_files/ltpp_sections_info.geojson', dbTypeName: 'LTPP Sections' },
+  { id: 'next_generation_concrete_surfacing', title: 'Next Gen Concrete Surface', geojsonPath: '/special_sections/next_generation_concrete_surfacing/excel_files/ngcs_info.geojson', dbTypeName: 'Next Generation Concrete Surfacing' },
+  { id: 'precast_pavement', title: 'Precast Concrete Pavement', geojsonPath: '/special_sections/precast_pavement/excel_files/precast_pavement_info.geojson', dbTypeName: 'Precast Concrete Pavement' },
+  { id: 'recycled_concrete_aggregate_pavement', title: 'Recycled Concrete Aggregate', geojsonPath: '/special_sections/recycled_concrete_aggregate_pavement/excel_files/recycled_concrete_pavement_info.geojson', dbTypeName: 'Recycled Concrete Aggregates' },
+  { id: 'roller_compacted_concrete_pavement', title: 'Roller Compacted Concrete', geojsonPath: '/special_sections/roller_compacted_concrete_pavement/excel_files/rccp_info.geojson', dbTypeName: 'Roller Compacted Concrete Pavement' },
+  { id: 'two_lift_CRCP', title: 'Two-Lift CRCP', geojsonPath: '/special_sections/two_lift_CRCP/excel_files/two_lift_section_info.geojson', dbTypeName: 'Two-Lift CRCP' },
+  { id: 'unbonded_concrete_overlay', title: 'Unbonded Concrete Overlay', geojsonPath: '/special_sections/unbonded_concrete_overlay/excel_files/unbonded_overlay_info.geojson', dbTypeName: 'Unbonded Concrete Overlay' },
+  { id: 'whitetopping', title: 'Whitetopping', geojsonPath: '/special_sections/whitetopping/excel_files/whitetopping_info.geojson', dbTypeName: 'Whitetopping' },
 ];
 
 export const EXPERIMENTAL_SECTIONS_CATEGORIES = [
-  { id: 'aggregate_effects', title: 'Aggregate Effects', geojsonPath: '/experimental_sections/aggregate_effects/excel_files/aggregate_effects_info.geojson' },
-  { id: 'one_vs_two_mat', title: 'One vs Two Mat', geojsonPath: '/experimental_sections/one_vs_two_mat/excel_files/one_vs_two_mat_info.geojson' },
-  { id: 'optimized_aggregate_gradation', title: 'Optimized Aggregate Gradation', geojsonPath: '/experimental_sections/optimized_aggregate_gradation/excel_files/optimized_aggregate_gradation_info.geojson' },
-  { id: 'steel_depth', title: 'Steel Depth', geojsonPath: '/experimental_sections/steel_depth/excel_files/steel_depth_info.geojson' },
-  { id: 'steel_percentage_effects', title: 'Steel Percentage Effects', geojsonPath: '/experimental_sections/steel_percentage_effects/excel_files/steel_percentage_effects_info.geojson' },
+  { id: 'aggregate_effects', title: 'Aggregate Effects', geojsonPath: '/experimental_sections/aggregate_effects/excel_files/aggregate_effects_info.geojson', dbTypeName: 'Aggregate Effects' },
+  { id: 'one_vs_two_mat', title: 'One vs Two Mat', geojsonPath: '/experimental_sections/one_vs_two_mat/excel_files/one_vs_two_mat_info.geojson', dbTypeName: 'One vs Two Mat' },
+  { id: 'optimized_aggregate_gradation', title: 'Optimized Aggregate Gradation', geojsonPath: '/experimental_sections/optimized_aggregate_gradation/excel_files/optimized_aggregate_gradation_info.geojson', dbTypeName: 'Optimized Aggregate Gradation' },
+  { id: 'steel_depth', title: 'Steel Depth', geojsonPath: '/experimental_sections/steel_depth/excel_files/steel_depth_info.geojson', dbTypeName: 'Steel Depth' },
+  { id: 'steel_percentage_effects', title: 'Steel Percentage Effects', geojsonPath: '/experimental_sections/steel_percentage_effects/excel_files/steel_percentage_effects_info.geojson', dbTypeName: 'Steel Percentage Effects' },
 ];
 
 export const FORENSIC_EVALUATIONS: ForensicEvaluation[] = [
@@ -169,8 +169,8 @@ export async function fetchSections(geojsonPath: string): Promise<Section[]> {
         const endRM = props['End RM'] || props['ERM'] || 0;
         
         return {
-          id: String(index + 1),
-          sectionId: props['Test Section'] || props['Section ID'] || props['Section'] || `Section-${index + 1}`,
+          id: String(props['intId'] || index + 1),
+          sectionId: props['Test Section'] || props['Section ID'] || props['Section'] || props['strName'] || `Section-${index + 1}`,
           highway: props['Highway'] || props['HWY'] || 'N/A',
           district: props['District'] || props['DIST'] || 'N/A',
           county: props['County'] || 'N/A',
@@ -192,6 +192,60 @@ export async function fetchSections(geojsonPath: string): Promise<Section[]> {
   }
 }
 
+// Fetch sections from the backend DB geo endpoint (does not require blob storage files)
+export async function fetchSectionsByType(typeName: string): Promise<Section[]> {
+  try {
+    const response = await fetch(`${API_BASE}/db/geo_sections/by-section-type/${encodeURIComponent(typeName)}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data: GeoJSONData = await response.json();
+    return data.features
+      .filter(feature => {
+        const coords = feature.geometry?.coordinates;
+        return (
+          (feature.geometry?.type === 'Point' && Array.isArray(coords) && coords.length === 2) ||
+          (feature.geometry?.type === 'LineString' && Array.isArray(coords) && coords.length >= 2)
+        );
+      })
+      .map((feature, index) => {
+        let longitude = 0, latitude = 0;
+        if (feature.geometry.type === 'Point') {
+          [longitude, latitude] = feature.geometry.coordinates as number[];
+        } else if (feature.geometry.type === 'LineString') {
+          const coords = feature.geometry.coordinates as number[][];
+          const [lon1, lat1] = coords[0];
+          const [lon2, lat2] = coords[coords.length - 1];
+          longitude = (lon1 + lon2) / 2;
+          latitude = (lat1 + lat2) / 2;
+        }
+        const props = feature.properties;
+        const beginRM = props['Begin RM'] || props['BRM'] || 0;
+        const endRM = props['End RM'] || props['ERM'] || 0;
+        return {
+          id: String(props['intId'] || index + 1),
+          sectionId: props['Test Section'] || props['Section ID'] || props['Section'] || props['strName'] || `Section-${index + 1}`,
+          highway: props['Highway'] || props['HWY'] || 'N/A',
+          district: props['District'] || props['DIST'] || 'N/A',
+          county: props['County'] || 'N/A',
+          direction: props['Direction'] || props['DIR'] || 'N/A',
+          beginRM,
+          endRM,
+          length: props['Length'] ? `${props['Length']} mi` : (endRM - beginRM > 0 ? `${(endRM - beginRM).toFixed(2)} mi` : 'N/A'),
+          refMarker: beginRM && endRM ? `RM ${beginRM} - ${endRM}` : 'N/A',
+          pavementType: props['Pavement Type'] || props['Pvmt Type'] || 'N/A',
+          constructionYear: props['Construction Year'] || props['Const Year'] || 0,
+          latitude,
+          longitude,
+          properties: props,
+        };
+      });
+  } catch (error) {
+    console.error('Error fetching sections by type:', error);
+    throw error;
+  }
+}
+
 export async function fetchLevel1Sections(): Promise<Section[]> {
-  return fetchSections('/level_one_sections/excel_files/level_1_sections_info.geojson');
+  return fetchSectionsByType('Level 1 Sections');
 }

@@ -16,7 +16,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EXPERIMENTAL_SECTIONS_CATEGORIES, fetchSections, Section } from '@/services/sectionsApi';
+import { EXPERIMENTAL_SECTIONS_CATEGORIES, fetchSectionsByType, Section } from '@/services/sectionsApi';
 import { useMap } from '@/context/MapContext';
 import { ThemedSearchBar, ThemedText, ThemedView } from '@/components/themed';
 
@@ -182,7 +182,7 @@ export default function ExperimentalBrowseScreen() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchSections(category.geojsonPath);
+      const data = await fetchSectionsByType(category.dbTypeName);
       setSections(data);
       setFilteredSections(data);
     } catch (err) {

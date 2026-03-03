@@ -13,12 +13,14 @@ import PlanSetDisplay from './plan-set/PlanSetDisplay';
 import DeflectionSurveyCard from './survey/DeflectionSurveyCard';
 import LTECard from './survey/LTECard';
 import SurveyImageDisplay from './survey/img/ImageDisplay';
+import { usePathname } from 'next/navigation';
 
 const SectionDetailsModal: React.FC = () => {
     const {
         isDetailsModalOpen,
         selectedPointId,
         setDetailsModalOpen,
+        mapGoTo,
     } = useSectionModal();
     const [row, setRow] = useState<any | null>(null);
     const [loadingSection, setLoadingSection] = useState(false);
@@ -28,10 +30,20 @@ const SectionDetailsModal: React.FC = () => {
     const [height, setHeight] = useState(600);
     const [x, setX] = useState(0);
     const [y, setY] = useState(70);
-    const [expanded, setExpanded] = useState({ section: true, surveys: false, reports: false });
+    const [expanded, setExpanded] = useState({ summary: false, section: true, surveys: false, reports: false });
     const { selectedResource } = useSideNavContext();
+    const pathname = usePathname();
+    const isForensicPage = pathname?.includes('forensic-evaluations');
 
     const containerRef = useRef<HTMLDivElement>(null);
+    const reportsRef = useRef<HTMLDivElement>(null);
+
+    const goToReports = () => {
+        setExpanded(prev => ({ ...prev, reports: true }));
+        setTimeout(() => {
+            reportsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+    };
     useEffect(() => {
         if (!selectedPointId) {
             setRow(null);
@@ -239,6 +251,40 @@ const SectionDetailsModal: React.FC = () => {
 
                     {/* Details content with improved styling */}
                     <div className="p-5 overflow-y-auto flex-grow">
+                        {/* Summary - forensic evaluations only */}
+                        {isForensicPage && (
+                            <div className="mb-5">
+                                <button
+                                    className="w-full flex justify-between items-center bg-gradient-to-r from-[rgb(20,55,90)] to-[rgb(30,65,100)] text-white p-3 rounded-lg font-medium"
+                                    onClick={() => setExpanded(prev => ({ ...prev, summary: !prev.summary }))}
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <FaFileAlt />
+                                        <span>Summary</span>
+                                    </div>
+                                    {expanded.summary ? <FaChevronDown /> : <FaChevronRight />}
+                                </button>
+                                {expanded.summary && (
+                                    <div className="p-4 border border-gray-200 rounded-lg mt-2 bg-white shadow-sm">
+                                        {row?.strSummary ? (
+                                            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{row.strSummary}</p>
+                                        ) : (
+                                            <p className="text-sm text-gray-400 italic">No summary available.</p>
+                                        )}
+                                        <div className="mt-3">
+                                            <button
+                                                onClick={goToReports}
+                                                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                                            >
+                                                <FaFileAlt size={13} />
+                                                Go to Reports
+                                                <FaChevronDown size={11} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                         {/* Section Data with fancy header */}
                         <div className="mb-5">
                             <button
@@ -318,7 +364,7 @@ const SectionDetailsModal: React.FC = () => {
 
 
 
-                        <div className="mb-5">
+                        <div className="mb-5" ref={reportsRef}>
                             <button
                                 className="w-full flex justify-between items-center bg-gradient-to-r from-[rgb(20,55,90)] to-[rgb(30,65,100)] text-white p-3 rounded-lg font-medium"
                                 onClick={() => setExpanded(prev => ({ ...prev, reports: !prev.reports }))}
