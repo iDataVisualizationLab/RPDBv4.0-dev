@@ -7,7 +7,11 @@ export async function handleResponse<T = any>(res: Response): Promise<T> {
     throw error;
   }
 
-  return json.data || json;
+  if (json?.status === "error") {
+    throw new Error(json?.msg || "Server error");
+  }
+
+  return json.data ?? json;
 }
 
 export function buildAuthHeaders(extra: HeadersInit = {}): HeadersInit {
