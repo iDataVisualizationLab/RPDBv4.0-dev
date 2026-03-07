@@ -39,7 +39,7 @@ const SectionMap = ({
   renderer?: any;
   useSplitSearch?: boolean;
 }) => {
-  const { setModalData, setSelectedPointId } = useSectionModal();
+  const { setModalData, setSelectedPointId, setMapGoTo } = useSectionModal();
   const mapRef = useRef<Map | null>(null);
   const viewRef = useRef<MapView | null>(null);
 
@@ -173,6 +173,11 @@ const SectionMap = ({
     mapRef.current = map;
     viewRef.current = view;
     map.add(graphicsLayerRef.current!);
+
+    // Register the fly-to function in context so the details modal can use it
+    setMapGoTo((lat: number, lng: number) => {
+      view.goTo({ center: [lng, lat], zoom: 16 });
+    });
 
     reactiveUtils.watch(
       () => view.ready,

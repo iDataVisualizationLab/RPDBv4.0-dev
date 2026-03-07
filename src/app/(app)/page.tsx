@@ -45,12 +45,9 @@ const MainMapPage = () => {
       <b>Ending TRM Number:</b> {TX_END_REF_MARKER_NBR}<br>
       <b>Ending TRM Displacement:</b> {TX_END_REF_MARKER_DISP}<br>
       <b>AADT Current:</b> {TX_AADT_CURRENT}<br>
-      <b>18KIP ESALS:</b> {TX_CURRENT_18KIP_MEAS}<br>
-      <b>Truck AADT Percentage:</b> {TX_TRUCK_AADT_PCT}<br>
       <b>Distress Score:</b> {TX_DISTRESS_SCORE}<br>
       <b>Condition Score:</b> {TX_CONDITION_SCORE}<br>
       <b>Ride Score:</b> {TX_RIDE_SCORE}<br>
-      <b>Maintenance Section:</b> {MAINT_SECTION}<br>
       <b>Pavement Type:</b> {DETAILED_PAV_TYPE}
     `,
   });

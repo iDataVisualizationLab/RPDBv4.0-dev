@@ -3,36 +3,43 @@
 
 import { useEffect, useState } from 'react';
 import SectionClientWrapper from '@/components/section/SectionClientWrapper';
+import ForensicChatBot from '@/components/section/ForensicChatBot';
 import { useGlobalLoading } from '@/context/GlobalLoadingContext';
+import { useSectionModal } from '@/context/SectionContext';
 
-export default function ForensicEvaluationsPage() {
-  // Access the global loading context
+function ForensicPageInner() {
   const { setLoading } = useGlobalLoading();
+  const { data } = useSectionModal();          // currently selected section data
   const [isLoaded, setIsLoaded] = useState(false);
-  
-  // Set loading when component mounts
+
   useEffect(() => {
-    // Show loading indicator when page loads
     setLoading(true);
-    
-    // Simulate resource loading completion
     const timer = setTimeout(() => {
       setIsLoaded(true);
       setLoading(false);
     }, 1000);
-    
-    // Clean up on unmount
     return () => {
       clearTimeout(timer);
       setLoading(false);
     };
   }, [setLoading]);
 
+  // `data` is the array of rows for the selected point; use the first row as context
+  const sectionRow = data?.[0] ?? null;
+
   return (
-    <SectionClientWrapper
-      title="Forensic Evaluations"
-      modalTitle="Forensic Evaluations"
-      useSplitSearch={true}
-    />
+    <>
+      <SectionClientWrapper
+        title="Forensic Evaluations"
+        modalTitle="Forensic Evaluations"
+        useSplitSearch={true}
+      />
+      {/* Floating AI chatbot — only on this page */}
+      <ForensicChatBot sectionRow={sectionRow} />
+    </>
   );
+}
+
+export default function ForensicEvaluationsPage() {
+  return <ForensicPageInner />;
 }
