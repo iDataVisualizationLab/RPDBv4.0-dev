@@ -385,7 +385,7 @@ const EXP3: React.FC = () => {
       onDataProcessed={handleTableDataProcessed}
       onSegmentDataReady={setSegmentDataByHighwayCounty}
       onAvailableHighwaysReady={setAvailableHighways}
-      resourceId={selectedResource ?? 5}
+      resourceId={selectedResource || undefined}
     />
   ), [containerDimensions, handleAddChart, activeHeatMapData, showMapModal, mapModalOpen, mapModalInfo, debouncedTableSearch, pmisFeatures, viewType, handleTableDataProcessed, selectedResource])
 
