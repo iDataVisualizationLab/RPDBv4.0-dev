@@ -55,18 +55,18 @@ const SectionMap = ({
     });
   }
 
-  useEffect(() => {
-    setSelectedPointId(null);
-    if (!viewRef.current || !graphicsLayerRef.current) return;
+  // useEffect(() => {
+  //   setSelectedPointId(null);
+  //   if (!viewRef.current || !graphicsLayerRef.current) return;
 
-    const cleanup = registerGraphicClick({
-      view: viewRef.current,
-      layer: graphicsLayerRef.current,
-      onSelect: (attrs) => setSelectedPointId(attrs.intId)
-    });
+  //   const cleanup = registerGraphicClick({
+  //     view: viewRef.current,
+  //     layer: graphicsLayerRef.current,
+  //     onSelect: (attrs) => setSelectedPointId(attrs.intId)
+  //   });
 
-    return cleanup;
-  }, []);
+  //   return cleanup;
+  // }, []);
 
   useEffect(() => {
     if (width && height) setContainerDimensions({ width, height });
@@ -173,7 +173,11 @@ const SectionMap = ({
     mapRef.current = map;
     viewRef.current = view;
     map.add(graphicsLayerRef.current!);
-
+    registerGraphicClick({
+      view: viewRef.current,
+      layer: graphicsLayerRef.current!,
+      onSelect: (attrs) => setSelectedPointId(attrs.intId)
+    });
     // Register the fly-to function in context so the details modal can use it
     setMapGoTo((lat: number, lng: number) => {
       view.goTo({ center: [lng, lat], zoom: 16 });
