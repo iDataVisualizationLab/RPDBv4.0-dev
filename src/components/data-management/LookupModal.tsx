@@ -37,8 +37,16 @@ export default function LookupModal({
   // JSX for the modal
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg w-[500px] p-6 shadow-lg">
-        <h2 className="text-lg font-semibold mb-4">
+      <div
+        className="bg-[var(--theme-color)] rounded-lg w-[500px] p-6 shadow-lg"
+        style={{
+          backgroundColor: "var(--theme-color)",
+        }}
+      >
+        <h2
+          className="text-lg font-semibold mb-4"
+          style={{ color: "var(--theme-foreground)" }}
+        >
           {item ? "Edit" : "Add"} Lookup
         </h2>
 
@@ -50,7 +58,11 @@ export default function LookupModal({
             onChange={(e) =>
               setForm({ ...form, strName: e.target.value })
             }
-            className="w-full border rounded px-3 py-2"
+            className="w-full border-[var(--theme-shade)] rounded px-3 py-2"
+            style={{
+              backgroundColor: "var(--theme-shade)",
+              color: "var(--theme-foreground)",
+            }}
           />
 
           {/* District dropdown (only show if `needsDistrict` is true) */}
@@ -60,7 +72,11 @@ export default function LookupModal({
               onChange={(e) =>
                 setForm({ ...form, intDistrictId: Number(e.target.value) })
               }
-              className="w-full border rounded px-3 py-2"
+              className="w-full border-[var(--theme-shade)] rounded px-3 py-2"
+              style={{
+                backgroundColor: "var(--theme-shade)",
+                color: "var(--theme-foreground)",
+              }}
             >
               <option value="">Select District</option>
               {districts.map((d: any) => (
@@ -72,23 +88,31 @@ export default function LookupModal({
           )}
 
           {/* Description Input */}
-          <input
+          <textarea
             placeholder="Description"
             value={form.strDescription}
             onChange={(e) =>
               setForm({ ...form, strDescription: e.target.value })
             }
-            className="w-full border rounded px-3 py-2"
+            className="w-full border-[var(--theme-shade)] rounded px-3 py-2"
+            style={{
+              backgroundColor: "var(--theme-shade)",
+              color: "var(--theme-foreground)",
+            }}
           />
 
           {/* Remark Input */}
-          <input
+          <textarea
             placeholder="Remark"
             value={form.strRemark}
             onChange={(e) =>
               setForm({ ...form, strRemark: e.target.value })
             }
-            className="w-full border rounded px-3 py-2"
+            className="w-full border-[var(--theme-shade)] rounded px-3 py-2"
+            style={{
+              backgroundColor: "var(--theme-shade)",
+              color: "var(--theme-foreground)",
+            }}
           />
         </div>
 
@@ -96,7 +120,11 @@ export default function LookupModal({
           {/* Cancel Button */}
           <button
             onClick={onClose}
-            className="px-4 py-2 border rounded"
+            className="px-4 py-2 border-[var(--theme-shade)] rounded"
+            style={{
+              backgroundColor: "var(--theme-shade)",
+              color: "var(--theme-foreground)",
+            }}
           >
             Cancel
           </button>
@@ -104,7 +132,7 @@ export default function LookupModal({
           {/* Save Button */}
           <button
             onClick={() => onSave(form)}
-            className="px-4 py-2 bg-blue-600 text-white rounded"
+            className="px-4 py-2 bg-[var(--theme-active)] text-[var(--theme-activeFont)] rounded"
           >
             Save
           </button>
