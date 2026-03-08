@@ -280,15 +280,15 @@ export default function LookupTable({
                                 {/* Showing info */}
                                 <p>
                                     Showing{" "}
-                                    <span className="font-medium text-[var(--theme-active)]">
+                                    <span className="font-medium text-[var(--theme-foreground)]">
                                         {start}
                                     </span>{" "}
                                     to{" "}
-                                    <span className="font-medium text-[var(--theme-active)]">
+                                    <span className="font-medium text-[var(--theme-foreground)]">
                                         {end}
                                     </span>{" "}
                                     of{" "}
-                                    <span className="font-medium text-[var(--theme-active)]">
+                                    <span className="font-medium text-[var(--theme-foreground)]">
                                         {total}
                                     </span>{" "}
                                     results
@@ -306,7 +306,7 @@ export default function LookupTable({
                                         className="rounded-md border border-[var(--theme-shade)] bg-[var(--theme-color)] text-[var(--theme-foreground)] px-3 py-1.5 text-sm hover:bg-[var(--theme-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--theme-active)]"
                                     >
                                         {[10, 25, 50, 100].map((n) => (
-                                            <option key={n} value={n} className="bg-[var(--theme-color)]">
+                                            <option key={n} value={n}>
                                                 {n}
                                             </option>
                                         ))}
@@ -352,7 +352,7 @@ export default function LookupTable({
                                             key={p}
                                             onClick={() => setCurrentPage(p)}
                                             className={`px-4 py-2 text-sm font-semibold border border-[var(--theme-shade)] ${p === currentPage
-                                                ? "z-10 bg-[var(--theme-active)] text-white"
+                                                ? "z-10 bg-[var(--theme-active)] text-[var(--theme-foreground)]"
                                                 : "text-[var(--theme-foreground)] hover:bg-[var(--theme-hover)]"
                                                 }`}
                                         >
