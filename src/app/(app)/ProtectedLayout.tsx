@@ -63,9 +63,12 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
       // Admin/User without a valid token → login
       if ((!hasToken || expired) && !isGuest) {
         localStorage.removeItem("token");
+        localStorage.removeItem("username");
+        localStorage.removeItem("email");
         localStorage.removeItem("roles");
         localStorage.removeItem("role");
         localStorage.removeItem("guest");
+        sessionStorage.removeItem("refresh_token");
         router.replace("/login");
         setAuthorized(false);
         return;
@@ -83,8 +86,12 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
           setAuthorized(true);
         } catch {
           localStorage.removeItem("token");
+          localStorage.removeItem("username");
+          localStorage.removeItem("email");
           localStorage.removeItem("roles");
           localStorage.removeItem("role");
+          localStorage.removeItem("guest");
+          sessionStorage.removeItem("refresh_token");
           router.replace("/login");
           setAuthorized(false);
         } finally {
