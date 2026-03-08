@@ -68,14 +68,15 @@ const VARIANT_STYLES: Record<Variant, { text: string; border: string; icon?: JSX
 };
 
 const ACTION_STYLES: Record<ActionVariant, string> = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-400',
-  secondary: 'bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-400',
+  primary: 'bg-[var(--theme-active)] text-[var(--theme-activeFont)] hover:bg-[var(--theme-hover)] focus:ring-[var(--theme-active)]',
+  secondary: 'bg-[var(--theme-shade)] text-[var(--theme-foreground)] hover:bg-[var(--theme-hover)] focus:ring-[var(--theme-foreground)]',
   danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-400',
-  ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 focus:ring-gray-300',
-  outline: 'border border-gray-300 text-gray-900 hover:bg-gray-50 focus:ring-gray-300',
+  ghost: 'bg-transparent text-[var(--theme-foreground)] hover:bg-[var(--theme-hover)] focus:ring-[var(--theme-hover)]',
+  outline: 'border border-[var(--theme-shade)] text-[var(--theme-foreground)] hover:bg-[var(--theme-hover)] focus:ring-[var(--theme-hover)]',
   link: 'bg-transparent text-blue-700 underline-offset-2 hover:underline focus:ring-blue-300',
   success: 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-400', // new
 };
+
 export function IssueModal({
   isOpen,
   variant = 'info',
@@ -123,34 +124,28 @@ export function IssueModal({
       />
 
       {/* Panel */}
-      <div className="relative bg-white w-[min(92vw,640px)] rounded-xl shadow-2xl p-6 z-[10001]">
+      <div className="relative bg-[var(--theme-color)] w-[min(92vw,640px)] rounded-xl shadow-2xl p-6 z-[10001]" style={{ backgroundColor: "var(--theme-color)" }}>
         {/* Close X */}
         {showCloseX && (
           <button
             onClick={() => onClose('dismiss')}
-            className="absolute top-3 right-3 p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="absolute top-3 right-3 p-2 rounded-full hover:bg-[var(--theme-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--theme-active)]"
             aria-label="Close modal"
           >
-            <CloseIcon className="size-5 text-gray-600" />
+            <CloseIcon className="size-5 text-[var(--theme-foreground)]" />
           </button>
         )}
 
         {/* Header */}
         <div className={clsx('flex items-center gap-3 mb-4', v.text)}>
           {v.icon}
-          <h2 className="text-lg font-bold">
-            {title ?? ({
-              error: 'Error',
-              warning: 'Warning',
-              success: 'Success',
-              info: 'Information',
-              neutral: 'Notice',
-            }[variant])}
+          <h2 className="text-lg font-bold" style={{ color: "var(--theme-foreground)" }}>
+            {title ?? (variant === 'error' ? 'Error' : variant === 'warning' ? 'Warning' : variant === 'success' ? 'Success' : variant === 'info' ? 'Information' : 'Notice')}
           </h2>
         </div>
 
         {/* Body */}
-        <div className={clsx('text-gray-800', scrollBody && `${bodyMaxHeightClass} overflow-y-auto`)}>
+        <div className={clsx('text-[var(--theme-foreground)]', scrollBody && `${bodyMaxHeightClass} overflow-y-auto`)}>
           {body ?? null}
         </div>
 
