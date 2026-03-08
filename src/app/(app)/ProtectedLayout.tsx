@@ -58,7 +58,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
 
       const hasToken = !!token;
       const expired = hasToken ? isTokenExpired(token) : true;
-      const expiringSoon = hasToken ? isTokenExpiringSoon(token, 120) : false;
+      const expiringSoon = hasToken ? isTokenExpiringSoon(token, 120) : true;
 
       // Admin/User without a valid token → login
       if ((!hasToken || expired) && !isGuest) {

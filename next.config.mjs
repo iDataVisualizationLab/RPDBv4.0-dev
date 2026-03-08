@@ -5,8 +5,8 @@ const isGithubActions = process.env.GITHUB_ACTIONS === 'true';
 // Default values
 let assetPrefix = '';
 let basePath = '';
-// let apiBaseUrl = 'http://127.0.0.1:8000';
-let apiBaseUrl = 'https://txrpdb-backend.azurewebsites.net/';
+let apiBaseUrl = 'http://127.0.0.1:8000';
+// let apiBaseUrl = 'https://txrpdb-backend.azurewebsites.net/';
 
 if (isProduction || isGithubActions) {
   const repo = process.env.GITHUB_REPOSITORY ?.replace(/.*?\//, '') || process.env.NEXT_PUBLIC_REPO_NAME;
