@@ -7,8 +7,10 @@
     "build": "cross-env NEXT_PUBLIC_DEPLOYMENT=PRODUCTION next build",
     "deploy": "gh-pages -d out",
     "start": "cross-env NEXT_PUBLIC_DEPLOYMENT=PRODUCTION npx serve@latest out",
-    "build-dev": "cross-env NEXT_PUBLIC_DEPLOYMENT=LOCAL next build",
-    "start-dev": "cross-env NEXT_PUBLIC_DEPLOYMENT=LOCAL npx serve@latest out",
+    "build-local": "cross-env NEXT_PUBLIC_DEPLOYMENT=LOCAL next build",
+    "start-local": "cross-env NEXT_PUBLIC_DEPLOYMENT=LOCAL npx serve@latest out",
+    "build-dev": "cross-env NEXT_PUBLIC_DEPLOYMENT=DEVELOPMENT next build",
+    "start-dev": "cross-env NEXT_PUBLIC_DEPLOYMENT=DEVELOPMENT npx serve@latest out",
     "lint": "next lint"
   },
   "dependencies": {
