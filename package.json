@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "cross-env NEXT_PUBLIC_DEPLOYMENT=LOCAL next dev",
+    "local": "cross-env NEXT_PUBLIC_DEPLOYMENT=LOCAL next dev",
+    "dev": "cross-env NEXT_PUBLIC_DEPLOYMENT=DEVELOPMENT next dev",
     "build": "cross-env NEXT_PUBLIC_DEPLOYMENT=PRODUCTION next build",
     "deploy": "gh-pages -d out",
     "start": "cross-env NEXT_PUBLIC_DEPLOYMENT=PRODUCTION npx serve@latest out",
