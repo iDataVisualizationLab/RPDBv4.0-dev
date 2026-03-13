@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { FaSearch, FaMapMarkerAlt, FaDownload, FaEdit, FaTrash } from 'react-icons/fa';
+import { FaSearch, FaEye, FaMapMarkerAlt, FaDownload, FaEdit, FaTrash } from 'react-icons/fa';
 import MiniDeflectionChart from '@/components/section/mini_chart/MiniDeflectionChart';
 import MiniLTECrackChart from '@/components/section/mini_chart/MiniLTECrackChart';
 import MiniLTESeasonChart from '@/components/section/mini_chart/MiniLTESeasonChart';
@@ -220,7 +220,7 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                                 title="View Details"
                                                 onClick={() => onDetailClick(row)}
                                             >
-                                                <FaSearch />
+                                                <FaEye />
                                             </button>
                                         </td>
                                         <td className="pl-1 pr-2 py-4 text-center w-16">
