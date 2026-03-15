@@ -6,6 +6,7 @@ import MiniLTESeasonChart from '@/components/section/mini_chart/MiniLTESeasonCha
 import { usePathname } from 'next/navigation';
 import { useSideNavContext } from '@/context/SideNavContext';
 import { getResourceChildren } from '@/lib/api';
+import { usePermission } from '@/hooks/usePermission';
 
 interface SectionTableProps {
     data: any[];
@@ -32,11 +33,17 @@ const SectionTable: React.FC<SectionTableProps> = ({
 }) => {
     const [search, setSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('');
-        const { selectedResource, setSelectedResource } = useSideNavContext();
+    const { selectedResource, setSelectedResource } = useSideNavContext();
     const [categories, setCategories] = useState<any[]>([]);
     const [parent, setParent] = useState(selectedResource);
     const pathname = usePathname();
     const isShowPlot = pathname === "/level_one_sections/";
+    const { can } = usePermission();
+
+    const canView = can('view', selectedResource);
+    const canAdd = can('create', selectedResource);
+    const canEdit = can('update', selectedResource);
+    const canDelete = can('delete', selectedResource);
 
     useEffect(() => {
         if (!useSplitSearch) return;
@@ -54,13 +61,12 @@ const SectionTable: React.FC<SectionTableProps> = ({
         fetchCategories();
     }, [pathname, useSplitSearch]);
 
-    
     const filteredData = data.filter(item => {
         return item.index?.toString().includes(search) ||
             item.strName?.toString().includes(search) ||
             item.Highway?.toLowerCase().includes(search.toLowerCase());
     });
-    
+
     const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
 
     useEffect(() => {
@@ -72,14 +78,14 @@ const SectionTable: React.FC<SectionTableProps> = ({
 
     return (
         <div className="h-full flex flex-col overflow-hidden isolate rounded-lg shadow-xl border-0 bg-white">
-            {/* Header with global actions */}
+            {/* Header */}
             <div className="px-5 py-4 bg-gradient-to-r from-[rgb(20,55,90)] to-[rgb(30,65,100)] border-b flex justify-between items-center rounded-t-lg">
                 <h2 className="text-xl font-bold text-white">{title}</h2>
             </div>
+
             {/* Search + Table */}
             <div className="p-5 flex flex-col flex-grow overflow-hidden">
                 <div className="flex items-center justify-between gap-3 mb-5">
-                    {/* Search Input - grows to fill space */}
                     {useSplitSearch ? (
                         <>
                             <select
@@ -87,7 +93,6 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                 onChange={e => setSelectedResource(parseInt(e.target.value))}
                                 className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-w-[150px]"
                             >
-                                {/* <option value="">Select Category</option> */}
                                 <option key='all' value={parent || ''}>All</option>
                                 {categories.map(cat => (
                                     <option key={cat.intId} value={cat.intId}>{cat.strName}</option>
@@ -118,28 +123,29 @@ const SectionTable: React.FC<SectionTableProps> = ({
                         </div>
                     )}
 
-                    {/* Buttons - fixed size, aligned to the right */}
                     <div className="flex gap-2 shrink-0">
-                        <button
-                            onClick={onAddNew}
-                            title="Add New Section"
-                            className="inline-flex items-center p-1 px-2 text-xs rounded bg-blue-600 text-white hover:bg-blue-700 transition"
-                        >
-                            <FaEdit className="mr-1 w-5 h-5" />
-                            Add Section
-                        </button>
-                        <button
-                            onClick={onDownloadAll}
-                            title="Download All"
-                            className="inline-flex items-center p-1 px-2 text-xs rounded bg-green-600 text-white hover:bg-green-700 transition"
-                        >
-                            <FaDownload className="mr-1 w-5 h-5" />
-                            Download
-                        </button>
+                        {canAdd && (
+                            <button
+                                onClick={onAddNew}
+                                title="Add New Section"
+                                className="inline-flex items-center p-1 px-2 text-xs rounded bg-blue-600 text-white hover:bg-blue-700 transition"
+                            >
+                                <FaEdit className="mr-1 w-5 h-5" />
+                                Add Section
+                            </button>
+                        )}
+                        {(canView) && (
+                            <button
+                                onClick={onDownloadAll}
+                                title="Download All"
+                                className="inline-flex items-center p-1 px-2 text-xs rounded bg-green-600 text-white hover:bg-green-700 transition"
+                            >
+                                <FaDownload className="mr-1 w-5 h-5" />
+                                Download
+                            </button>
+                        )}
                     </div>
                 </div>
-
-
 
                 <div className="border rounded-lg shadow flex-grow">
                     <div className="overflow-x-auto max-h-[calc(100vh-250px)] scroll-smooth">
@@ -158,7 +164,9 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                     )}
                                     <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-16">Map</th>
                                     <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-16">Details</th>
-                                    <th className="border-b pl-1 pr-2 py-3 text-center font-semibold w-16">Delete</th>
+                                    {canDelete && (
+                                        <th className="border-b pl-1 pr-2 py-3 text-center font-semibold w-16">Delete</th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody>
@@ -170,9 +178,7 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                                 rowRefs.current[row.intId] = el;
                                             }
                                         }}
-                                        className={`border-b hover:bg-blue-50 transition-colors ${selectedId === row.intId
-                                            ? "bg-blue-200"
-                                            : ""}`}
+                                        className={`border-b hover:bg-blue-50 transition-colors ${selectedId === row.intId ? "bg-blue-200" : ""}`}
                                     >
                                         <td className="pl-2 pr-1 py-4 w-12">{row.index}</td>
                                         <td className="pl-1 pr-1 py-4 w-24">{row.strName}</td>
@@ -197,17 +203,16 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                                 </td>
                                             </>
                                         )}
+
                                         <td className="pl-1 pr-1 py-4 text-center w-16">
                                             <button
                                                 disabled={!row.geometry}
-                                                className={`p-2 rounded-full transition-colors
-                                                        ${!row.geometry
-                                                        ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                                                        : selectedId === row.intId
-                                                            ? "bg-green-200 text-green-700 hover:bg-green-300"
-                                                            : "bg-blue-100 text-blue-600 hover:bg-blue-200"
-                                                    }
-  `}
+                                                className={`p-2 rounded-full transition-colors ${!row.geometry
+                                                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                                                    : selectedId === row.intId
+                                                        ? "bg-green-200 text-green-700 hover:bg-green-300"
+                                                        : "bg-blue-100 text-blue-600 hover:bg-blue-200"
+                                                    }`}
                                                 title="Show on Map"
                                                 onClick={() => onMapClick(row)}
                                             >
@@ -223,15 +228,16 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                                 <FaEye />
                                             </button>
                                         </td>
-                                        <td className="pl-1 pr-2 py-4 text-center w-16">
-                                            <button
-                                                className="p-2 rounded-full bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
-                                                onClick={() => onDeleteRow(row)}
-                                            >
-                                                <FaTrash />
-                                            </button>
-                                        </td>
-
+                                        {canDelete && (
+                                            <td className="pl-1 pr-2 py-4 text-center w-16">
+                                                <button
+                                                    className="p-2 rounded-full bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
+                                                    onClick={() => onDeleteRow(row)}
+                                                >
+                                                    <FaTrash />
+                                                </button>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>
