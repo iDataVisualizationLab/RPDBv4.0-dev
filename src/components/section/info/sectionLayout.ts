@@ -4,6 +4,7 @@
 
 export type FieldType =
   | 'text'
+  | 'textarea'
   | 'number'
   | 'date'
   | 'precision-date'
@@ -35,6 +36,8 @@ export interface SectionField {
 
   /** Apply Title Case in display */
   titleCase?: boolean;
+
+  hideInDisplay?: boolean;
 }
 
 export interface SectionGroup {
@@ -143,7 +146,10 @@ export const SECTION_LAYOUT: SectionGroup[] = [
         editKey: 'datConductedDate'
       },
       { key: 'datStart', type: 'date' },
-      { key: 'datEnd', type: 'date' }
+      { key: 'datEnd', type: 'date' },
+      { key: 'strStudyNumber', type: 'text' },
+      { key: 'strSummary', type: 'textarea', hideInDisplay: true }
+
     ]
   },
 
@@ -205,6 +211,8 @@ export const FIELD_LABELS: Record<string, string> = {
   datConductedDate: 'Conducted Date',
   datStart: 'Start',
   datEnd: 'End',
+  strStudyNumber: 'Study Number',
+  strSummary: 'Summary',
 
   AggregateTypes: 'Aggregate Type',
   DistressTypes: 'Distress Type'

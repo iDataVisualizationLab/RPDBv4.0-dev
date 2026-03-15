@@ -63,12 +63,12 @@ export default function PavementVisualization({
               {pavementTypes.map(p => p.label).join(" + ")}
             </span>
 
-            <span className="text-[11px] text-gray-600">
+            {/* <span className="text-[11px] text-gray-600">
               {showPavementThickness ? `${pavementThickness} in.` : '? in.'}
-            </span>
+            </span> */}
           </div>
 
-          <div className="h-full w-3 border-l-2 border-t-2 border-b-2 border-gray-700" />
+          {/* <div className="h-full w-3 border-l-2 border-t-2 border-b-2 border-gray-700" /> */}
         </div>
       </div>
 

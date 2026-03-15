@@ -192,6 +192,7 @@ const InfoDisplay: React.FC<InfoDisplayProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                 {section.fields.map(field => {
+                  if (field.hideInDisplay) return null;
                   if (DEFAULT_HIDDEN_KEYS.includes(field.key)) return null;
 
                   let value = getDisplayValue(row, field);

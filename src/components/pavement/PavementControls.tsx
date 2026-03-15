@@ -196,7 +196,7 @@ export default function PavementControls({
             }
           />
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 hidden">
             <label className="text-sm">Design Thickness</label>
             <input
               type="number"
