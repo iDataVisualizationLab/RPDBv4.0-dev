@@ -107,7 +107,7 @@ function buildEmptyForm() {
 
       // handle date precision
       if (DATE_PRECISION_FIELDS[field.key]) {
-        obj[DATE_PRECISION_FIELDS[field.key]] = 'D';
+        obj[DATE_PRECISION_FIELDS[field.key]] = 'Y';
       }
     });
   });
@@ -193,7 +193,11 @@ const InfoEditModal: React.FC<InfoEditModalProps> = ({
         }
       });
     });
-
+    Object.values(DATE_PRECISION_FIELDS).forEach(precisionKey => {
+      if (sectionData[precisionKey] != null) {
+        normalized[precisionKey] = sectionData[precisionKey];
+      }
+    });
     setForm(normalized);
 
     const pavement = mapSectionToPavement(sectionData);
@@ -449,7 +453,34 @@ const InfoEditModal: React.FC<InfoEditModalProps> = ({
         return { valid: true };
       }
 
-      case 'precision-date':
+      case 'precision-date': {
+        const precisionKey = DATE_PRECISION_FIELDS[field.key];
+        const precision = precisionKey ? (form[precisionKey] ?? 'Y') : 'Y';
+
+        if (precision === 'Y') {
+          // value could be "1978" (typing) or "1978-01-01" (normalized)
+          const yearStr = String(value).slice(0, 4);
+          const year = parseInt(yearStr, 10);
+          const currentYear = new Date().getFullYear();
+
+          // still typing (less than 4 digits) → don't show error yet
+          // if (yearStr.length < 4) return { valid: true };
+
+          if (isNaN(year) || year < 1800) {
+            return { valid: false, message: 'Enter a valid year (e.g. 1978)' };
+          }
+          if (year > currentYear) {
+            return { valid: false, message: `Year cannot exceed ${currentYear}` };
+          }
+          return { valid: true };
+        }
+
+        if (isNaN(Date.parse(value))) {
+          return { valid: false, message: 'Invalid date' };
+        }
+        return { valid: true };
+      }
+
       case 'date': {
         if (isNaN(Date.parse(value))) {
           return { valid: false, message: 'Invalid date' };
@@ -532,6 +563,7 @@ const InfoEditModal: React.FC<InfoEditModalProps> = ({
     const editKey = field.editKey ?? field.key;
     const value = getEditValue(form, field);
     const precisionKey = DATE_PRECISION_FIELDS[field.key];
+    // setField(precisionKey, precisionKey)
 
     const validation = validateField(field, value);
     const invalidClass = !validation.valid
@@ -643,16 +675,13 @@ const InfoEditModal: React.FC<InfoEditModalProps> = ({
       case 'precision-date':
         return (
           <>
-            <div className={invalidClass}>
-              <DatePrecisionInput
-                dateValue={value ?? null}
-                precision={precisionKey ? form[precisionKey] ?? 'Y' : 'Y'}
-                onDateChange={v => setField(editKey, v)}
-                onPrecisionChange={p =>
-                  precisionKey && setField(precisionKey, p)
-                }
-              />
-            </div>
+            <DatePrecisionInput
+              dateValue={value ?? null}
+              precision={(precisionKey ? form[precisionKey] : null) ?? 'Y'}
+              onDateChange={v => setField(editKey, v)}
+              onPrecisionChange={p => precisionKey && setField(precisionKey, p)}
+              invalid={!validation.valid}
+            />
             {errorText}
           </>
         );
