@@ -32,7 +32,7 @@ const menuItems: MenuItem[] = [
     title: 'General',
     icon: 'document-text',
     children: [
-      { id: 'lane-miles', title: 'Lane Miles', route: '/(drawer)/general/lane-miles' },
+      { id: 'lane-miles', title: 'Centerline Miles', route: '/(drawer)/general/lane-miles' },
       { id: 'pmis-overview', title: 'PMIS Overview', route: '/(drawer)/general/pmis-overview' },
       { id: 'traffic-data', title: 'Traffic Data', route: '/(drawer)/general/traffic-data' },
       { id: 'highway-heatmap', title: 'Highway Heatmap', route: '/(drawer)/general/highway-heatmap' },

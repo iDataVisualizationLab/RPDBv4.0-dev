@@ -31,10 +31,10 @@ export const SIDENAV_ITEMS: SideNavItem[] = [
     allowedRoles: ["admin", "user"],
     subMenuItems: [
       { 
-        title: "Lane Miles", 
+        title: "Centerline Miles", 
         name: "lane-miles",
         path: "/general/lane-miles/", 
-        content: "Lane miles vs Year chart for specific combinations of filter",
+        content: "Centerline miles vs Year chart for specific combinations of filter",
         size: `13px`
       },
       {

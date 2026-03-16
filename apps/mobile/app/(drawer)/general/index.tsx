@@ -22,8 +22,8 @@ interface MenuOption {
 const GENERAL_OPTIONS: MenuOption[] = [
   {
     id: 'lane-miles',
-    title: 'Lane Miles',
-    description: 'Analyze lane miles by district, county, and pavement type',
+    title: 'Centerline Miles',
+    description: 'Analyze centerline miles by district, county, and pavement type',
     icon: 'bar-chart',
     route: '/(drawer)/general/lane-miles',
     color: '#3b82f6',
@@ -82,7 +82,7 @@ export default function GeneralScreen() {
           </View>
           <Text style={styles.infoText}>
             The General section provides access to statewide highway analysis tools including 
-            lane miles distribution and condition analysis metrics across Texas highways.
+              centerline miles distribution and condition analysis metrics across Texas highways.
           </Text>
         </View>
       </ScrollView>
