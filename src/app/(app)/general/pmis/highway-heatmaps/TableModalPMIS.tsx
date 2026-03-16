@@ -287,10 +287,11 @@ interface TableRowProps {
   rankingHasScore?: boolean
   rankingActive: boolean
   azMode: boolean
+  isLoadingData: boolean
 }
 
 const TableRow: React.FC<TableRowProps> = React.memo(
-  ({ item, fields, isHighwayAvailable, handleMapClick, handleChartClick, activeHeatMapData, getScoreCategory, getCategoryColor, segmentData, rowIndex, clickedMapKey, rankingScore, rankingHasScore, rankingActive, azMode }) => {
+  ({ item, fields, isHighwayAvailable, handleMapClick, handleChartClick, activeHeatMapData, getScoreCategory, getCategoryColor, segmentData, rowIndex, clickedMapKey, rankingScore, rankingHasScore, rankingActive, azMode, isLoadingData }) => {
     const isMapClicked = clickedMapKey === `${item.highway}|${item.formattedCounty}`
     return (
       <tr className="hover:bg-blue-50 border-b border-gray-200">
@@ -349,7 +350,11 @@ const TableRow: React.FC<TableRowProps> = React.memo(
                   {isActive && (
                     <div className="absolute inset-0 border-2 border-black rounded" style={{ zIndex: 10 }} />
                   )}
-                  {hasData ? (
+                  {isLoadingData ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <FaSpinner className="animate-spin mx-auto" size={16} style={{ color: scoreData?.color || "rgb(200, 200, 200)" }} />
+                    </div>
+                  ) : hasData ? (
                     <DeferredChartCell
                       segmentData={segmentData}
                       metric={field}
@@ -394,6 +399,7 @@ interface TableBodyProps {
   scoreLookup: Map<string, { score: number; hasScore: boolean }>
   rankingActive: boolean
   azMode: boolean
+  isLoadingData: boolean
 }
 
 const TableBodyComponent: React.FC<TableBodyProps> = React.memo(
@@ -411,6 +417,7 @@ const TableBodyComponent: React.FC<TableBodyProps> = React.memo(
     scoreLookup,
     rankingActive,
     azMode,
+    isLoadingData,
   }) => {
     return (
       <tbody>
@@ -437,6 +444,7 @@ const TableBodyComponent: React.FC<TableBodyProps> = React.memo(
               rankingHasScore={rankingHasScore}
               rankingActive={rankingActive}
               azMode={azMode}
+              isLoadingData={isLoadingData}
             />
           )
         })}
@@ -485,6 +493,15 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
   const [apiSegmentsBridged, setApiSegmentsBridged] = useState<Map<string, PMISFeature[]>>(new Map())
   const [isLoadingRankings, setIsLoadingRankings] = useState(USE_PRECOMPUTED_RANKINGS)
   const [isLoadingSegments, setIsLoadingSegments] = useState(false)
+
+  // ─── Page cache: avoids re-fetching when navigating back to a visited page ──
+  interface PageCacheEntry {
+    rankingResponse: HeatmapRankingsResponse
+    processedData: ProcessedFeature[]
+    segMap: Map<string, PMISFeature[]>
+    bridgedMap: Map<string, PMISFeature[]>
+  }
+  const pageCacheRef = useRef<Map<string, PageCacheEntry>>(new Map())
 
   // Ranking state
   const [selectedMechanismId, setSelectedMechanismId] = useState<string>("sum-of-differences")
@@ -835,12 +852,34 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
     let cancelled = false
     const metricKey = selectedMechanismId === "alpha-az" ? "none" : selectedRankingMetric
+    const sortOrder = (sortDirection as "asc" | "desc") ?? (selectedMechanismId === "alpha-az" ? "asc" : "desc")
 
+    // ── Cache management ──────────────────────────────────────────
+    const cacheParams = `${resourceId}|${viewType}|${selectedMechanismId}|${metricKey}|${sortOrder}|${searchTerm || ""}`
+
+    // Check cache for this page (key includes all params so entries survive param changes)
+    const pageKey = `${cacheParams}|p${currentPage}`
+    const cached = pageCacheRef.current.get(pageKey)
+    if (cached) {
+      console.log(`[HeatmapRankings] Cache hit for page ${currentPage}`)
+      setRankingResponse(cached.rankingResponse)
+      setProcessedData(cached.processedData)
+      setApiSegments(cached.segMap)
+      setApiSegmentsBridged(cached.bridgedMap)
+      onDataProcessed?.(cached.processedData)
+      onSegmentDataReady?.(cached.segMap)
+      setLoading(false)
+      setIsLoadingRankings(false)
+      setIsLoadingSegments(false)
+      return
+    }
+
+    // ── Fetch from API ────────────────────────────────────────────
     console.log(`[HeatmapRankings] API mode — fetching page ${currentPage} | ${viewType} | ${selectedMechanismId} | ${metricKey}`)
     setIsLoadingRankings(true)
 
     getHeatmapRankings(resourceId, viewType, selectedMechanismId, metricKey, {
-      sortOrder: (sortDirection as "asc" | "desc") ?? (selectedMechanismId === "alpha-az" ? "asc" : "desc"),
+      sortOrder,
       search: searchTerm || undefined,
       page: currentPage,
       pageSize: itemsPerPage,
@@ -884,7 +923,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
         setLoading(false)
         onDataProcessed?.(apiProcessed)
 
-        // Now fetch segment data for the visible rows
+        // Now fetch segment data for the visible rows in parallel batches
         if (response.items.length > 0) {
           setIsLoadingSegments(true)
           const pairs = response.items.map((item) => ({
@@ -892,16 +931,43 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
             location: item.location,
           }))
 
-          getHeatmapSegments(resourceId, viewType, pairs)
-            .then((segmentRows) => {
+          // Split pairs into batches and fetch with limited concurrency
+          const BATCH_SIZE = 4
+          const MAX_CONCURRENT = 2
+          const batches: typeof pairs[] = []
+          for (let i = 0; i < pairs.length; i += BATCH_SIZE) {
+            batches.push(pairs.slice(i, i + BATCH_SIZE))
+          }
+
+          // Run batches with concurrency limit to avoid overwhelming the backend
+          const runWithConcurrency = async (
+            tasks: typeof batches,
+            limit: number,
+          ) => {
+            const results: Awaited<ReturnType<typeof getHeatmapSegments>>[] = []
+            let idx = 0
+            const runNext = async (): Promise<void> => {
+              while (idx < tasks.length) {
+                const i = idx++
+                results[i] = await getHeatmapSegments(resourceId, viewType, tasks[i])
+              }
+            }
+            await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => runNext()))
+            return results
+          }
+
+          runWithConcurrency(batches, MAX_CONCURRENT)
+            .then((batchResults) => {
               if (cancelled) return
 
-              // Group segments by highway|location
+              // Merge all batch results into a single map
               const segMap = new Map<string, PMISFeature[]>()
-              for (const row of segmentRows) {
-                const key = `${row.TX_SIGNED_HIGHWAY_RDBD_ID}|${row.LOCATION_NAME}`
-                if (!segMap.has(key)) segMap.set(key, [])
-                segMap.get(key)!.push({ properties: row } as PMISFeature)
+              for (const segmentRows of batchResults) {
+                for (const row of segmentRows) {
+                  const key = `${row.TX_SIGNED_HIGHWAY_RDBD_ID}|${row.LOCATION_NAME}`
+                  if (!segMap.has(key)) segMap.set(key, [])
+                  segMap.get(key)!.push({ properties: row } as PMISFeature)
+                }
               }
               setApiSegments(segMap)
               onSegmentDataReady?.(segMap)
@@ -913,6 +979,14 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
               }
               setApiSegmentsBridged(bridgedMap)
               setIsLoadingSegments(false)
+
+              // Store in cache
+              pageCacheRef.current.set(pageKey, {
+                rankingResponse: response,
+                processedData: apiProcessed,
+                segMap,
+                bridgedMap,
+              })
             })
             .catch((err) => {
               if (cancelled) return
@@ -1541,15 +1615,6 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
 
       {/* Body container (below search) */}
       <div className="flex-grow overflow-hidden bg-white relative">
-        {/* API mode: show loading spinner while fetching rankings */}
-        {isLoadingRankings && sortedData.length === 0 && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80">
-            <div className="flex flex-col items-center">
-              <FaSpinner className="animate-spin text-blue-500" size={24} />
-              <p className="mt-2 text-sm text-gray-600">Loading rankings...</p>
-            </div>
-          </div>
-        )}
         {(sortedData.length === 0 && !isLoadingRankings) ? (
           <div className="flex items-center justify-center h-32">
             {loading ? <FaSpinner className="animate-spin mx-auto" /> : <div className="text-gray-500">No records found</div>}
@@ -1718,6 +1783,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
                       scoreLookup={scoreLookup}
                       rankingActive={rankingActive}
                       azMode={azMode}
+                      isLoadingData={isLoadingRankings || isLoadingSegments}
                     />
                   </table>
                 </div>
