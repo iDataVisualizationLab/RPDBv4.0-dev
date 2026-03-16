@@ -7,9 +7,10 @@ import {
   syncSurveyImages,
   uploadProxy
 } from '@/lib/api';
-import ImageEditModal from './ImageEditModal'; // Import the ImageEditModal
-
+import ImageEditModal from './ImageEditModal';
 import { useDialog } from "@/context/ModalContext";
+import { usePermission } from "@/hooks/usePermission";
+
 interface SurveyImageDisplayProps {
   sectionDataId: number | null;
   name?: string;
@@ -25,6 +26,10 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
   const [groupedImages, setGroupedImages] = useState<Record<string, SurveyImage[]>>({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const dialog = useDialog();
+  const { can } = usePermission();
+
+  const canAdd = can('create', resourceId ?? null);
+  const canEdit = can('update', resourceId ?? null);
 
   /* =====================================================
      FETCH
@@ -38,7 +43,6 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
           resourceId ?? null
         );
 
-        // ensure existing images default to blnKeep=true
         const normalized = data.map(img => ({
           ...img,
           blnKeep: true,
@@ -81,9 +85,6 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
     onDone?: () => void
   ) => {
     try {
-      /* ===========================
-   1) UPLOAD NEW FILES FIRST
-   =========================== */
       for (const group of updatedGroups) {
         for (const img of group.images) {
           if (!img.intId && img.file && img.blnKeep) {
@@ -119,7 +120,6 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
         images: syncPayload,
       });
 
-      // re-fetch
       const fresh = await getSurveyImagesBySectionDataId(
         sectionDataId,
         resourceId ?? null
@@ -182,13 +182,16 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
         <h4 className="font-semibold text-lg text-green-700 border-b pb-2 flex items-center gap-2">
           <FaImage /> Survey Images
         </h4>
-        <button
-          onClick={handleEditImages}
-          className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2 text-sm"
-        >
-          <FaEdit size={12} />
-          Edit Images
-        </button>
+
+        {(canAdd || canEdit) && (
+          <button
+            onClick={handleEditImages}
+            className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2 text-sm"
+          >
+            <FaEdit size={12} />
+            Edit Images
+          </button>
+        )}
       </div>
 
       {Object.keys(groupedImages).length > 0 ? (
@@ -215,14 +218,16 @@ const SurveyImageDisplay: React.FC<SurveyImageDisplayProps> = ({
         <p className="italic">No survey images available.</p>
       )}
 
-      <ImageEditModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        sectionId={String(sectionDataId)}
-        name={name}
-        currentImages={currentImages}
-        onSave={(updated, done) => handleSaveImages(updated, done)}
-      />
+      {(canAdd || canEdit) && (
+        <ImageEditModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          sectionId={String(sectionDataId)}
+          name={name}
+          currentImages={currentImages}
+          onSave={(updated, done) => handleSaveImages(updated, done)}
+        />
+      )}
     </div>
   );
 };

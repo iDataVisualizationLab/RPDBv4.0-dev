@@ -6,7 +6,8 @@ import {
   SECTION_LAYOUT,
   FIELD_LABELS,
   SectionField,
-  getDisplayValue
+  getDisplayValue,
+  DATE_PRECISION_FIELDS
 } from './sectionLayout';
 import { mapSectionToPavement } from '@/components/section/info/sectionToPavement';
 import PavementVisualization from '@/components/pavement/PavementVisualization';
@@ -192,6 +193,7 @@ const InfoDisplay: React.FC<InfoDisplayProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                 {section.fields.map(field => {
+                  if (field.hideInDisplay) return null;
                   if (DEFAULT_HIDDEN_KEYS.includes(field.key)) return null;
 
                   let value = getDisplayValue(row, field);
@@ -199,17 +201,19 @@ const InfoDisplay: React.FC<InfoDisplayProps> = ({
                   if (!hasValue(value)) return null;
 
                   // Date with precision
-                  if (field.type === 'date') {
-                    const precisionKey =
-                      field.key === 'datConstructionDate'
-                        ? 'chrConstructionDatePrecision'
-                        : field.key === 'datConductedDate'
-                          ? 'chrConductedDatePrecision'
-                          : undefined;
+                  if (field.type === 'precision-date') {
+                    const precisionKey = DATE_PRECISION_FIELDS[field.key];
 
                     value = formatDateWithPrecision(
                       value,
                       precisionKey ? row[precisionKey] : undefined
+                    );
+                  }
+
+                  if (field.type === 'date') {
+                    value = formatDateWithPrecision(
+                      value,
+                      'D'
                     );
                   }
 

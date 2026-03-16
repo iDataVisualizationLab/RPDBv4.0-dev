@@ -14,6 +14,7 @@ import LTECrackSection from "./lte/LTECrackSection";
 import LTESeasonSection from "./lte/LTESeasonSection";
 import LTEEditModal from "./lte/LTEEditModal";
 import { useDialog } from "@/context/ModalContext";
+import { usePermission } from "@/hooks/usePermission";
 
 type LTECardProps = {
   sectionDataId: number | null;
@@ -42,6 +43,10 @@ const LTECard: React.FC<LTECardProps> = ({
   const [loading, setLoading] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const dialog = useDialog();
+  const { can, loading: loadingPerms } = usePermission();
+
+  const canAdd = can('create', resourceId);
+  const canEdit = can('update', resourceId);
 
   /* Load */
   useEffect(() => {
@@ -146,7 +151,6 @@ const LTECard: React.FC<LTECardProps> = ({
     }
   };
 
-
   const handleDelete = async (id: number, s: LTESurvey) => {
     try {
       await deleteLTESurvey({
@@ -169,16 +173,19 @@ const LTECard: React.FC<LTECardProps> = ({
       <div className="bg-white p-4 rounded-lg border shadow-sm mb-6">
         <div className="flex justify-between items-center mb-4">
           <h4 className="font-semibold text-gray-800 text-lg">LTE</h4>
-          <button
-            onClick={() => setEditOpen(true)}
-            className="px-3 py-1 bg-blue-600 text-white rounded-md flex items-center gap-2 text-sm"
-          >
-            <FaEdit size={12} />
-            Edit Data
-          </button>
+
+          {(canAdd || canEdit) && (
+            <button
+              onClick={() => setEditOpen(true)}
+              className="px-3 py-1 bg-blue-600 text-white rounded-md flex items-center gap-2 text-sm"
+            >
+              <FaEdit size={12} />
+              Edit Data
+            </button>
+          )}
         </div>
 
-        {loading ? (
+        {loading || loadingPerms ? (
           <p className="text-gray-500 italic">Loading LTE data…</p>
         ) : (
           <div className="grid grid-cols-1 gap-4">
@@ -188,52 +195,53 @@ const LTECard: React.FC<LTECardProps> = ({
         )}
       </div>
 
-      <LTEEditModal
-        open={editOpen}
-        rows={rows}
-        resourceId={resourceId!}
-        onAdd={handleAdd}
-        onUpdate={handleUpdate}
-        onDelete={handleDelete}
-        onClose={() => setEditOpen(false)}
-        onSaved={async () => {
-          setEditOpen(false);
+      {(canAdd || canEdit) && (
+        <LTEEditModal
+          open={editOpen}
+          rows={rows}
+          resourceId={resourceId!}
+          onAdd={handleAdd}
+          onUpdate={handleUpdate}
+          onDelete={handleDelete}
+          onClose={() => setEditOpen(false)}
+          onSaved={async () => {
+            setEditOpen(false);
 
-          if (!sectionDataId || !resourceId) return;
+            if (!sectionDataId || !resourceId) return;
 
-          setLoading(true);
+            setLoading(true);
 
-          try {
-            const rows = await getLTESurveysBySectionDataId(
-              sectionDataId,
-              resourceId
-            );
+            try {
+              const rows = await getLTESurveysBySectionDataId(
+                sectionDataId,
+                resourceId
+              );
 
-            setRows(rows);
+              setRows(rows);
 
-            await dialog.alert(
-              'LTE Saved',
-              'LTE surveys were saved successfully.',
-              'success'
-            );
+              await dialog.alert(
+                'LTE Saved',
+                'LTE surveys were saved successfully.',
+                'success'
+              );
 
-          } catch (err) {
-            console.error(err);
+            } catch (err) {
+              console.error(err);
 
-            await dialog.alert(
-              'Refresh Failed',
-              err instanceof Error
-                ? err.message
-                : 'LTE was saved, but failed to refresh data.',
-              'warning'
-            );
+              await dialog.alert(
+                'Refresh Failed',
+                err instanceof Error
+                  ? err.message
+                  : 'LTE was saved, but failed to refresh data.',
+                'warning'
+              );
 
-          } finally {
-            setLoading(false);
-          }
-        }}
-
-      />
+            } finally {
+              setLoading(false);
+            }
+          }}
+        />
+      )}
     </>
   );
 };

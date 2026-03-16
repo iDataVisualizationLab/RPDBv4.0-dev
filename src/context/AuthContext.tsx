@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { useAuthToken } from '@/hooks/useAuthToken';
+import { getAnonymousPermissions } from '@/lib/api';
+import { isGuest } from '@/lib/auth';
 
 export type PermissionMap = Record<string, number[]>;
 
@@ -19,8 +21,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [permissions, setPermissions] = useState<PermissionMap>({});
     const [loading, setLoading] = useState(true);
 
+
     useEffect(() => {
         if (!token) {
+            if (isGuest()) {
+                getAnonymousPermissions().then(perms => {
+                    setPermissions(perms);
+                }).catch(() => {
+                    setPermissions({});
+                }).finally(() => {
+                    setLoading(false);
+                });
+            }
             setPermissions({});
             setLoading(false);
             return;

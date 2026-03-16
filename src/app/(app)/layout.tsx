@@ -14,6 +14,7 @@ import GlobalContentLoader from "@/components/global-content-loader"
 import ProtectedLayout from "@/app/(app)/ProtectedLayout";
 import { ModalProvider } from '@/context/ModalContext';
 import { SideNavProvider } from '@/context/SideNavContext';
+import PermissionGate from "@/components/PermissionGate"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -45,7 +46,9 @@ export default function AppLayout({
                       <PageWrapper>
                         <SectionProvider>
                           <ModalProvider>
-                            {children}
+                            <PermissionGate>
+                              {children}
+                            </PermissionGate>
                           </ModalProvider>
                         </SectionProvider>
                       </PageWrapper>

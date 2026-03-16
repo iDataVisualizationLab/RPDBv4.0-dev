@@ -14,6 +14,7 @@ import DeflectionSurveyCard from './survey/DeflectionSurveyCard';
 import LTECard from './survey/LTECard';
 import SurveyImageDisplay from './survey/img/ImageDisplay';
 import { usePathname } from 'next/navigation';
+import SummaryDisplay from './summary/SummaryDisplay';
 
 const SectionDetailsModal: React.FC = () => {
     const {
@@ -30,10 +31,11 @@ const SectionDetailsModal: React.FC = () => {
     const [height, setHeight] = useState(600);
     const [x, setX] = useState(0);
     const [y, setY] = useState(70);
-    const [expanded, setExpanded] = useState({ summary: false, section: true, surveys: false, reports: false });
-    const { selectedResource } = useSideNavContext();
     const pathname = usePathname();
-    const isForensicPage = pathname?.includes('forensic-evaluations');
+    console.log("Rendering SectionDetailsModal - selectedPointId:", selectedPointId, "isDetailsModalOpen:", isDetailsModalOpen, "pathname:", pathname);
+    const isForensicPage = pathname?.includes('forensic');
+    const [expanded, setExpanded] = useState({ summary: isForensicPage, section: !isForensicPage, surveys: false, reports: false });
+    const { selectedResource } = useSideNavContext();
 
     const containerRef = useRef<HTMLDivElement>(null);
     const reportsRef = useRef<HTMLDivElement>(null);
@@ -94,16 +96,16 @@ const SectionDetailsModal: React.FC = () => {
         setX(cx);
         setY(cy);
     }, [isDetailsModalOpen, width, height]);
-        // Set height to match table on open and center
-        useLayoutEffect(() => {
-          if (!isDetailsModalOpen) return;
-          const newHeight = window.innerHeight - 50;
-          setHeight(newHeight);
-          setWidth(700);
-          requestAnimationFrame(() => {
+    // Set height to match table on open and center
+    useLayoutEffect(() => {
+        if (!isDetailsModalOpen) return;
+        const newHeight = window.innerHeight - 50;
+        setHeight(newHeight);
+        setWidth(700);
+        requestAnimationFrame(() => {
             centerModal();
-          });
-        }, [isDetailsModalOpen, selectedPointId, centerModal]);
+        });
+    }, [isDetailsModalOpen, selectedPointId, centerModal]);
 
     // Re-center on viewport resize
     useEffect(() => {
@@ -113,19 +115,19 @@ const SectionDetailsModal: React.FC = () => {
         return () => window.removeEventListener("resize", onResize);
     }, [isDetailsModalOpen, centerModal]);
     useEffect(() => {
-            const updateSize = () => {
-              if (!isDetailsModalOpen) return;
-              
-              // Set height to match table height
-              const newHeight = window.innerHeight - 50;
-              setHeight(newHeight);
-              setWidth(700);
-          
-              // re-center after size change
-              requestAnimationFrame(() => {
+        const updateSize = () => {
+            if (!isDetailsModalOpen) return;
+
+            // Set height to match table height
+            const newHeight = window.innerHeight - 50;
+            setHeight(newHeight);
+            setWidth(700);
+
+            // re-center after size change
+            requestAnimationFrame(() => {
                 if (!isResizing.current) centerModal();
-              });
-            };
+            });
+        };
 
         updateSize(); // run once
         window.addEventListener("resize", updateSize);
@@ -137,7 +139,7 @@ const SectionDetailsModal: React.FC = () => {
             setDetailsModalOpen(false);
         }
     }, [setDetailsModalOpen]);
-    
+
     if (!isDetailsModalOpen || selectedPointId == null || !row) {
         return null;
     }
@@ -176,10 +178,10 @@ const SectionDetailsModal: React.FC = () => {
     };
 
     return createPortal(
-        <div 
-                className="fixed inset-0 z-[9999] bg-black/30"
-                onClick={handleBackdropClick}
-            >
+        <div
+            className="fixed inset-0 z-[9999] bg-black/30"
+            onClick={handleBackdropClick}
+        >
 
 
             {/* <Rnd
@@ -204,13 +206,13 @@ const SectionDetailsModal: React.FC = () => {
                     setWidth(ref.offsetWidth);
                     setHeight(ref.offsetHeight);
                 }}
-                onResizeStop={(e: any, dir: any, ref: any, delta: any, position: any) => { 
+                onResizeStop={(e: any, dir: any, ref: any, delta: any, position: any) => {
                     isResizing.current = false;
                     setWidth(ref.offsetWidth);
                     setHeight(ref.offsetHeight);
                     setX(position.x);
                     setY(position.y);
-                }}                
+                }}
                 minWidth={400}
                 minHeight={300}
                 maxWidth={Math.min(1400, window.innerWidth - 32)}
@@ -251,7 +253,6 @@ const SectionDetailsModal: React.FC = () => {
 
                     {/* Details content with improved styling */}
                     <div className="p-5 overflow-y-auto flex-grow">
-                        {/* Summary - forensic evaluations only */}
                         {isForensicPage && (
                             <div className="mb-5">
                                 <button
@@ -264,24 +265,13 @@ const SectionDetailsModal: React.FC = () => {
                                     </div>
                                     {expanded.summary ? <FaChevronDown /> : <FaChevronRight />}
                                 </button>
+
                                 {expanded.summary && (
-                                    <div className="p-4 border border-gray-200 rounded-lg mt-2 bg-white shadow-sm">
-                                        {row?.strSummary ? (
-                                            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{row.strSummary}</p>
-                                        ) : (
-                                            <p className="text-sm text-gray-400 italic">No summary available.</p>
-                                        )}
-                                        <div className="mt-3">
-                                            <button
-                                                onClick={goToReports}
-                                                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                                            >
-                                                <FaFileAlt size={13} />
-                                                Go to Reports
-                                                <FaChevronDown size={11} />
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <SummaryDisplay
+                                        sectionDataId={selectedPointId}
+                                        resourceId={selectedResource}
+                                        onGoToReports={goToReports}
+                                    />
                                 )}
                             </div>
                         )}

@@ -44,7 +44,6 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
       setAuthorized(true);
     }
     else if (guest == "true") {
-      router.replace("/level_one_sections/");
       setAuthorized(true);
     } else {
       router.replace("/login");
