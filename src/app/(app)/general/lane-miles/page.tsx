@@ -672,7 +672,13 @@ const LaneMiles = () => {
                         const selectedOptions = newValue as Array<{ value: string; label: string }>
                         setSelectedDistrict(selectedOptions ? selectedOptions.map((option) => option.value) : [])
                       }}
-                      placeholder={!selectedLevel ? "Select Level first" : "Select Districts"}
+                      placeholder={
+                        !selectedLevel
+                          ? "Select Level first"
+                          : selectedDistrict.length > 0
+                            ? `${selectedDistrict.length} district${selectedDistrict.length > 1 ? 's' : ''} selected`
+                            : "Select Districts"
+                      }
                       isDisabled={!selectedLevel}
                       isSearchable={true}
                       maxMenuHeight={300}
@@ -694,7 +700,13 @@ const LaneMiles = () => {
                         const selectedOptions = newValue as Array<{ value: string; label: string }>
                         setSelectedCounty(selectedOptions ? selectedOptions.map((option) => option.value) : [])
                       }}
-                      placeholder={!selectedLevel ? "Select Level first" : "Select Counties"}
+                      placeholder={
+                        !selectedLevel
+                          ? "Select Level first"
+                          : selectedCounty.length > 0
+                            ? `${selectedCounty.length} count${selectedCounty.length > 1 ? 'ies' : 'y'} selected`
+                            : "Select Counties"
+                      }
                       isDisabled={!selectedLevel}
                     />
                   </div>
@@ -730,7 +742,9 @@ const LaneMiles = () => {
                         : (selectedLevel.strName === "District" && !selectedDistrict.length) ||
                           (selectedLevel.strName === "County" && !selectedCounty.length)
                           ? `Select ${selectedLevel.strName}s first`
-                          : "Select Years"
+                          : selectedYears.length > 0
+                            ? `${selectedYears.length} year${selectedYears.length > 1 ? 's' : ''} selected`
+                            : "Select Years"
                     }
                     isSearchable={true}
                     maxMenuHeight={300}
