@@ -1,8 +1,50 @@
+import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Linking, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { FORENSIC_EVALUATIONS, ForensicEvaluation } from '@/services/sectionsApi';
+import { API_BASE, PROXY_URL, ForensicEvaluation } from '@/services/sectionsApi';
+
+const FORENSIC_PREFIX = 'forensic_evaluations/';
+
+function buildEvaluationsFromBlobs(blobs: { name: string; last_modified: string | null }[]): ForensicEvaluation[] {
+  // Keep only PDFs, deduplicate by folder (take first PDF per subfolder)
+  const seen = new Set<string>();
+  const result: ForensicEvaluation[] = [];
+  for (const blob of blobs) {
+    if (!blob.name.toLowerCase().endsWith('.pdf')) continue;
+    const parts = blob.name.split('/');
+    // Expected: forensic_evaluations/<folder>/<file>.pdf
+    const folder = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
+    if (seen.has(folder)) continue;
+    seen.add(folder);
+    const date = blob.last_modified
+      ? new Date(blob.last_modified).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+      : '';
+    result.push({
+      id: String(result.length + 1),
+      title: folder.replace(/_/g, ' '),
+      date,
+      pdfUrl: `${PROXY_URL}${encodeURIComponent(blob.name)}`,
+    });
+  }
+  return result;
+}
 
 export default function ForensicScreen() {
+  const [evaluations, setEvaluations] = useState<ForensicEvaluation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/list-blobs?prefix=${encodeURIComponent(FORENSIC_PREFIX)}`)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((json) => {
+        const blobs = json?.data ?? [];
+        setEvaluations(buildEvaluationsFromBlobs(blobs));
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
   const openPDF = (evaluation: ForensicEvaluation) => {
     Linking.openURL(evaluation.pdfUrl).catch(err => {
       console.error('Failed to open PDF:', err);
@@ -16,19 +58,39 @@ export default function ForensicScreen() {
       </View>
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{item.title}</Text>
-        <View style={styles.meta}>
-          <Ionicons name="calendar-outline" size={14} color="#6b7280" />
-          <Text style={styles.metaText}>{item.date}</Text>
-        </View>
+        {item.date ? (
+          <View style={styles.meta}>
+            <Ionicons name="calendar-outline" size={14} color="#6b7280" />
+            <Text style={styles.metaText}>{item.date}</Text>
+          </View>
+        ) : null}
       </View>
       <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
     </TouchableOpacity>
   );
 
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#2563eb" />
+        <Text style={{ marginTop: 12, color: '#6b7280' }}>Loading evaluations...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 32 }]}>
+        <Ionicons name="alert-circle-outline" size={48} color="#ef4444" />
+        <Text style={{ marginTop: 12, color: '#ef4444', textAlign: 'center' }}>Failed to load: {error}</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <FlatList
-        data={FORENSIC_EVALUATIONS}
+        data={evaluations}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
