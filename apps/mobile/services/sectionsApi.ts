@@ -195,7 +195,18 @@ export async function fetchSections(geojsonPath: string): Promise<Section[]> {
 // Fetch sections from the backend DB geo endpoint (does not require blob storage files)
 export async function fetchSectionsByType(typeName: string): Promise<Section[]> {
   try {
-    const response = await fetch(`${API_BASE}/db/geo_sections/by-section-type/${encodeURIComponent(typeName)}`);
+    // Include the stored access token so the backend can verify permissions
+    const token = await import('@react-native-async-storage/async-storage')
+      .then(m => m.default.getItem('token'))
+      .catch(() => null);
+
+    const headers: HeadersInit = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const response = await fetch(
+      `${API_BASE}/db/geo_sections/by-section-type/${encodeURIComponent(typeName)}`,
+      { headers }
+    );
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

@@ -62,3 +62,32 @@ export async function fetchMe(token: string): Promise<any> {
 
   return handleResponse(res);
 }
+
+/**
+ * Decode the expiry (Unix timestamp in seconds) from a JWT without a library.
+ * Returns 0 on failure so callers can treat the token as already expired.
+ */
+export function decodeJwtExpiry(token: string): number {
+  try {
+    const payload = token.split('.')[1];
+    const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return decoded.exp ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Exchange a refresh token for a new access token.
+ * Backend: POST /auth/refresh  { refresh_token: string }
+ */
+export async function refreshAccessToken(
+  refreshToken: string
+): Promise<{ access_token: string; refresh_token?: string }> {
+  const res = await fetch(`${API_BASE}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  return handleResponse(res);
+}
