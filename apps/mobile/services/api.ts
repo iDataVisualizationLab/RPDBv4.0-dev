@@ -1,4 +1,5 @@
 // API Configuration for mobile app
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
 
@@ -30,7 +31,7 @@ export async function loginUser(
   // Build form data string manually for React Native compatibility
   const body = `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
 
-  const res = await fetch(`${API_BASE}/token`, {
+  const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
@@ -90,4 +91,51 @@ export async function refreshAccessToken(
     body: JSON.stringify({ refresh_token: refreshToken }),
   });
   return handleResponse(res);
+}
+
+// ─── authFetch (mirrors web app's authFetch) ──────────────────────────────────
+// Sends the stored token, retries once on 401 after refreshing.
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function doRefresh(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const rt = await AsyncStorage.getItem('refreshToken');
+        if (!rt) return null;
+        const data = await refreshAccessToken(rt);
+        const newAccess = data.access_token;
+        if (newAccess) await AsyncStorage.setItem('token', newAccess);
+        if (data.refresh_token) await AsyncStorage.setItem('refreshToken', data.refresh_token);
+        return newAccess ?? null;
+      } catch {
+        return null;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
+export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const token = await AsyncStorage.getItem('token');
+
+  const headers = new Headers((init.headers as HeadersInit) || {});
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let res = await fetch(input, { ...init, headers });
+
+  // On 401, refresh and retry once
+  if (res.status === 401) {
+    const newToken = await doRefresh();
+    if (newToken) {
+      headers.set('Authorization', `Bearer ${newToken}`);
+      res = await fetch(input, { ...init, headers });
+    }
+  }
+
+  return res;
 }

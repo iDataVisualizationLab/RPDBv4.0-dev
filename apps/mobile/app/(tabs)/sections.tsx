@@ -3,10 +3,10 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 const sectionCategories = [
-  { id: 'level_one', title: 'Level One Sections', icon: 'layers-outline' as const },
-  { id: 'special', title: 'Special Sections', icon: 'star-outline' as const },
-  { id: 'experimental', title: 'Experimental Sections', icon: 'flask-outline' as const },
-  { id: 'forensic', title: 'Forensic Evaluations', icon: 'search-outline' as const },
+  { id: 'level_one', title: 'Level One Sections', icon: 'layers-outline' as const, route: '/level1' },
+  { id: 'special', title: 'Special Sections', icon: 'star-outline' as const, route: '/special' },
+  { id: 'experimental', title: 'Experimental Sections', icon: 'flask-outline' as const, route: '/experimental' },
+  { id: 'forensic', title: 'Forensic Evaluations', icon: 'search-outline' as const, route: '/forensic' },
 ];
 
 export default function SectionsScreen() {
@@ -24,10 +24,7 @@ export default function SectionsScreen() {
           <TouchableOpacity
             key={category.id}
             style={styles.card}
-            onPress={() => {
-              // Navigate to section detail - can be implemented later
-              console.log(`Navigate to ${category.id}`);
-            }}
+            onPress={() => router.push(category.route as any)}
           >
             <Ionicons name={category.icon} size={32} color="#2563eb" />
             <Text style={styles.cardTitle}>{category.title}</Text>

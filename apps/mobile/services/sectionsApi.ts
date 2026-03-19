@@ -1,4 +1,5 @@
 // API service for fetching section data
+import { authFetch } from '@/services/api';
 
 export const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
 export const PROXY_URL = `${API_BASE}/get-proxy?path=`;
@@ -193,17 +194,9 @@ export async function fetchSections(geojsonPath: string): Promise<Section[]> {
 }
 
 // Fetch sections from the backend DB geo endpoint (does not require blob storage files)
-export async function fetchSectionsByType(typeName: string): Promise<Section[]> {
+export async function fetchSectionsByType(typeName: string, token?: string | null): Promise<Section[]> {
   try {
-    // Include the stored access token so the backend can verify permissions
-    const token = await import('@react-native-async-storage/async-storage')
-      .then(m => m.default.getItem('token'))
-      .catch(() => null);
-
-    const headers: HeadersInit = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const response = await fetch(
+    const response = await authFetch(
       `${API_BASE}/db/geo_sections/by-section-type/${encodeURIComponent(typeName)}`,
       { headers }
     );

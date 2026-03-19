@@ -1,5 +1,5 @@
 /**
- * Generate years array (1996-2022)
+ * Generate years array (1996-2024)
  */
-export const YEARS = Array.from({ length: 27 }, (_, i) => 2022 - i);
+export const YEARS = Array.from({ length: 29 }, (_, i) => 2024 - i);
 

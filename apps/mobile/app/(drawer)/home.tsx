@@ -436,7 +436,7 @@ export default function HomeScreen() {
   }, [searchQuery]);
   
   // Map state
-  const [selectedYear, setSelectedYear] = useState(2022);
+  const [selectedYear, setSelectedYear] = useState(2024);
   const [scoreType, setScoreType] = useState<'condition' | 'distress' | 'ride' | 'aadt'>('condition');
   const [highwayFilter, setHighwayFilter] = useState<'ih' | 'ih-us' | 'ih-us-sh' | 'major' | 'all'>('ih-us');
   const [showScoreTypePicker, setShowScoreTypePicker] = useState(false);

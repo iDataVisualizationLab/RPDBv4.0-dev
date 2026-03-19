@@ -7,37 +7,41 @@ import {
   Modal,
   ActivityIndicator,
   StyleSheet,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Papa from 'papaparse';
 import { Svg, Circle, G, Text as SvgText } from 'react-native-svg';
 import GroupedBarChart from '@/components/GroupedBarChart';
 import DualAxisLineChart from '@/components/DualAxisLineChart';
+import { useAuthedFetch } from '@/hooks/useAuthedFetch';
 
-interface PMISData {
-  TX_SIGNED_HIGHWAY_RDBD_ID: string;
-  COUNTY: string;
-  TX_BEG_REF_MARKER_NBR: string;
-  TX_BEG_REF_MRKR_DISP: string;
-  TX_END_REF_MARKER_NBR: string;
-  TX_END_REF_MARKER_DISP: string;
-  EFF_YEAR: number;
-  TX_LENGTH: number;
-  TX_CONDITION_SCORE: number;
-  TX_DISTRESS_SCORE: number;
-  TX_RIDE_SCORE: number;
-  TX_CRCP_ACP_PATCHES_QTY: number;
-  TX_CRCP_PCC_PATCHES_QTY: number;
-  TX_CRCP_SPALLED_CRACKS_QTY: number;
-  TX_CRCP_PUNCHOUT_QTY: number;
-  TX_JCP_FAILED_JNTS_CRACKS_QTY: number;
-  TX_JCP_FAILURES_QTY: number;
-  TX_JCP_LONGITUDE_CRACKS_QTY: number;
-  TX_JCP_PCC_PATCHES_QTY: number;
-  TX_JCP_SHATTERED_SLABS_QTY: number;
-  BROAD_PAV_TYPE: string;
-  DETAILED_PAV_TYPE: string;
+const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
+const RESOURCE_ID = 1;
+
+interface HighwayOption {
+  value: string;
+  label: string;
+  highwayId: number;
+  roadbedId: number;
+}
+
+interface CountyOption {
+  value: number;
+  label: string;
+}
+
+interface Segment {
+  intSegmentId: number;
+  intRMStart: number;
+  chrRMStartSuffix: string | null;
+  fltDispStart: number;
+  intRMEnd: number;
+  chrRMEndSuffix: string | null;
+  fltDispEnd: number;
+  fltLength: number;
 }
 
 interface YearlyData {
@@ -140,6 +144,101 @@ const GaugeChart = ({ score, maxScore, label, scoreType }: { score: number; maxS
   );
 };
 
+// SingleSelect Searchable Modal Component
+const SingleSelectSearchModal = ({
+  visible,
+  onClose,
+  title,
+  options,
+  selectedValue,
+  onSelect,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  options: Array<{ label: string; value: string }>;
+  selectedValue: string | null;
+  onSelect: (value: string) => void;
+}) => {
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (visible) setQuery('');
+  }, [visible]);
+
+  const filtered = useMemo(() => {
+    if (!query.trim()) return options;
+    const q = query.toLowerCase();
+    return options.filter(opt => opt.label.toLowerCase().includes(q));
+  }, [options, query]);
+
+  const handleSelect = (value: string) => {
+    onSelect(value);
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={styles.modalOverlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
+        <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={onClose} />
+        <View style={styles.singleSelectModalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{title}</Text>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name="close" size={24} color="#666" />
+            </TouchableOpacity>
+          </View>
+
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Type to search..."
+            placeholderTextColor="#9ca3af"
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+            autoCapitalize="characters"
+          />
+
+          <ScrollView
+            style={styles.optionsList}
+            keyboardShouldPersistTaps="handled"
+          >
+            {filtered.map(option => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.singleOptionItem,
+                  selectedValue === option.value && styles.singleOptionItemSelected,
+                ]}
+                onPress={() => handleSelect(option.value)}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    selectedValue === option.value && styles.singleOptionTextSelected,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+                {selectedValue === option.value && (
+                  <Ionicons name="checkmark" size={18} color="#2563eb" />
+                )}
+              </TouchableOpacity>
+            ))}
+            {filtered.length === 0 && (
+              <Text style={styles.noResultsText}>No results found</Text>
+            )}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+};
+
 // MultiSelect Modal Component
 const MultiSelectModal = ({
   visible,
@@ -233,14 +332,22 @@ const MultiSelectModal = ({
 };
 
 export default function ConditionAnalysisScreen() {
-  const [data, setData] = useState<PMISData[]>([]);
+  const authedFetch = useAuthedFetch();
+
   const [loading, setLoading] = useState(true);
+  const [applying, setApplying] = useState(false);
   const [filterExpanded, setFilterExpanded] = useState(false);
   const [showCRCP, setShowCRCP] = useState(true);
 
+  // API data
+  const [highwayOptions, setHighwayOptions] = useState<HighwayOption[]>([]);
+  const [countyOptions, setCountyOptions] = useState<CountyOption[]>([]);
+  const [segments, setSegments] = useState<Segment[]>([]);
+  const [scores, setScores] = useState<YearlyData[]>([]);
+
   // Filter states
-  const [selectedHighway, setSelectedHighway] = useState<string | null>(null);
-  const [selectedCounty, setSelectedCounty] = useState<string>('');
+  const [selectedHighway, setSelectedHighway] = useState<HighwayOption | null>(null);
+  const [selectedCounty, setSelectedCounty] = useState<CountyOption | null>(null);
   const [selectedBeginRM, setSelectedBeginRM] = useState<string[]>([]);
   const [selectedBeginDisp, setSelectedBeginDisp] = useState<string[]>([]);
   const [selectedEndRM, setSelectedEndRM] = useState<string[]>([]);
@@ -254,338 +361,194 @@ export default function ConditionAnalysisScreen() {
   const [showEndRMModal, setShowEndRMModal] = useState(false);
   const [showEndDispModal, setShowEndDispModal] = useState(false);
 
-  // Fetch and parse CSV data
+  // 1. Load highways on mount
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await fetch(
-          'https://idatavisualizationlab.github.io/RPDBv3.7/files/PMIS_merged.csv'
-        );
-        const csvText = await response.text();
+    authedFetch(`${API_BASE}/db/pmis/highways-roadbeds?resource_id=${RESOURCE_ID}`)
+      .then(r => r.json())
+      .then((json: any) => {
+        const raw = json?.data ?? json;
+        const rows: any[] = Array.isArray(raw) ? raw : [];
+        setHighwayOptions(rows.map(r => ({
+          value: `${r.intHighwayId}|${r.intRoadbedId}`,
+          label: `${r.strHighway}-${r.strRoadbed}`,
+          highwayId: r.intHighwayId,
+          roadbedId: r.intRoadbedId,
+        })));
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
 
-        Papa.parse<PMISData>(csvText, {
-          header: true,
-          skipEmptyLines: true,
-          dynamicTyping: true,
-          complete: (results) => {
-            setData(results.data as PMISData[]);
-            setLoading(false);
-          },
-        });
-      } catch (error) {
-        console.error('Error fetching data:', error);
-        setLoading(false);
-      }
-    };
-
-    fetchData();
+    // Load global scores (no segment filter)
+    fetchScores([]);
   }, []);
 
-  // Filter options with cascading dependencies
-  const highwayOptions = useMemo(() => {
-    const highways = [...new Set(data.map(item => String(item.TX_SIGNED_HIGHWAY_RDBD_ID)))];
-    return highways.sort().map(h => ({ value: h, label: h }));
-  }, [data]);
-
-  const countyOptions = useMemo(() => {
-    if (!selectedHighway) return [];
-    const counties = [
-      ...new Set(
-        data
-          .filter(item => String(item.TX_SIGNED_HIGHWAY_RDBD_ID) === selectedHighway)
-          .map(item => item.COUNTY)
-          .filter(Boolean)
-      ),
-    ];
-    return counties.map(c => ({ value: c, label: formatLocationName(c) }));
-  }, [data, selectedHighway]);
-
-  const beginRMOptions = useMemo(() => {
-    let filtered = selectedHighway
-      ? data.filter(item => String(item.TX_SIGNED_HIGHWAY_RDBD_ID) === selectedHighway)
-      : [];
-    if (selectedCounty) {
-      filtered = filtered.filter(item => item.COUNTY === selectedCounty);
+  // 2. Load counties when highway changes
+  useEffect(() => {
+    if (!selectedHighway) {
+      setCountyOptions([]);
+      setSegments([]);
+      setSelectedCounty(null);
+      setSelectedBeginRM([]);
+      setSelectedBeginDisp([]);
+      setSelectedEndRM([]);
+      setSelectedEndDisp([]);
+      return;
     }
-    return [...new Set(filtered.map(item => String(item.TX_BEG_REF_MARKER_NBR)))]
-      .sort((a, b) => Number(a) - Number(b))
-      .map(rm => ({ value: rm, label: rm }));
-  }, [data, selectedHighway, selectedCounty]);
+    authedFetch(
+      `${API_BASE}/db/pmis/counties-by-roadbed?highway_id=${selectedHighway.highwayId}&roadbed_id=${selectedHighway.roadbedId}&resource_id=${RESOURCE_ID}`
+    )
+      .then(r => r.json())
+      .then((json: any) => {
+        const raw = json?.data ?? json;
+        const rows: any[] = Array.isArray(raw) ? raw : [];
+        const opts = rows.map(c => ({ value: c.intCountyId, label: c.strCounty }));
+        setCountyOptions(opts);
+        // auto-select first county
+        if (opts.length > 0) setSelectedCounty(opts[0]);
+      })
+      .catch(console.error);
+  }, [selectedHighway]);
+
+  // 3. Load segments when highway + county both selected
+  useEffect(() => {
+    if (!selectedHighway || !selectedCounty) {
+      setSegments([]);
+      setSelectedBeginRM([]);
+      setSelectedBeginDisp([]);
+      setSelectedEndRM([]);
+      setSelectedEndDisp([]);
+      return;
+    }
+    authedFetch(
+      `${API_BASE}/db/pmis/segments/rm-displacement?highway_id=${selectedHighway.highwayId}&roadbed_id=${selectedHighway.roadbedId}&county_id=${selectedCounty.value}&resource_id=${RESOURCE_ID}`
+    )
+      .then(r => r.json())
+      .then((json: any) => {
+        const raw = json?.data ?? json;
+        const rows: Segment[] = Array.isArray(raw) ? raw : [];
+        setSegments(rows);
+        setSelectedBeginRM([]);
+        setSelectedBeginDisp([]);
+        setSelectedEndRM([]);
+        setSelectedEndDisp([]);
+        // Auto-fetch scores for the selected county (all its segments)
+        fetchScores(rows.map(s => s.intSegmentId));
+      })
+      .catch(console.error);
+  }, [selectedHighway, selectedCounty]);
+
+  // Derive filter options from segments (client-side)
+  const beginRMOptions = useMemo(() => {
+    const map = new Map<string, { value: string; label: string }>();
+    segments.forEach(s => {
+      const key = `${s.intRMStart}|${s.chrRMStartSuffix ?? ''}`;
+      if (!map.has(key)) map.set(key, { value: key, label: `${s.intRMStart}${s.chrRMStartSuffix ?? ''}` });
+    });
+    return Array.from(map.values()).sort((a, b) => Number(a.value.split('|')[0]) - Number(b.value.split('|')[0]));
+  }, [segments]);
 
   const beginDispOptions = useMemo(() => {
-    let filtered = data.filter(item => {
-      const matchesHighway = !selectedHighway || String(item.TX_SIGNED_HIGHWAY_RDBD_ID) === selectedHighway;
-      const matchesCounty = !selectedCounty || item.COUNTY === selectedCounty;
-      const matchesBeginRM = selectedBeginRM.length === 0 || selectedBeginRM.includes(String(item.TX_BEG_REF_MARKER_NBR));
-      return matchesHighway && matchesCounty && matchesBeginRM;
-    });
-
-    return [
-      ...new Set(
-        filtered
-          .map(item => {
-            const disp = item.TX_BEG_REF_MRKR_DISP;
-            return disp !== null && disp !== undefined ? String(disp).trim() : null;
-          })
-          .filter(Boolean)
-      ),
-    ]
-      .sort((a, b) => Number(a) - Number(b))
-      .map(d => ({ value: d!, label: d! }));
-  }, [data, selectedHighway, selectedCounty, selectedBeginRM]);
+    const beginSet = new Set(selectedBeginRM);
+    const filtered = beginSet.size === 0 ? segments : segments.filter(s => beginSet.has(`${s.intRMStart}|${s.chrRMStartSuffix ?? ''}`));
+    return [...new Set(filtered.map(s => Number(s.fltDispStart)).filter(Number.isFinite))]
+      .sort((a, b) => a - b)
+      .map(v => ({ value: String(v), label: String(v) }));
+  }, [segments, selectedBeginRM]);
 
   const endRMOptions = useMemo(() => {
-    const filtered = data.filter(item => {
-      const matchesHighway = String(item.TX_SIGNED_HIGHWAY_RDBD_ID) === selectedHighway;
-      const matchesCounty = !selectedCounty || item.COUNTY === selectedCounty;
-      const matchesBeginRM = selectedBeginRM.includes(String(item.TX_BEG_REF_MARKER_NBR));
-      const matchesBeginDisp = selectedBeginDisp.includes(String(item.TX_BEG_REF_MRKR_DISP));
-      return matchesHighway && matchesCounty && matchesBeginRM && matchesBeginDisp;
+    const beginSet = new Set(selectedBeginRM);
+    const dispSet = new Set(selectedBeginDisp.map(Number).filter(Number.isFinite));
+    const filtered = segments.filter(s => {
+      const bKey = `${s.intRMStart}|${s.chrRMStartSuffix ?? ''}`;
+      return (beginSet.size === 0 || beginSet.has(bKey)) && (dispSet.size === 0 || dispSet.has(Number(s.fltDispStart)));
     });
-
-    return [...new Set(filtered.map(item => String(item.TX_END_REF_MARKER_NBR)))]
-      .sort((a, b) => Number(a) - Number(b))
-      .map(rm => ({ value: rm, label: rm }));
-  }, [data, selectedHighway, selectedCounty, selectedBeginRM, selectedBeginDisp]);
+    const map = new Map<string, { value: string; label: string }>();
+    filtered.forEach(s => {
+      const key = `${s.intRMEnd}|${s.chrRMEndSuffix ?? ''}`;
+      if (!map.has(key)) map.set(key, { value: key, label: `${s.intRMEnd}${s.chrRMEndSuffix ?? ''}` });
+    });
+    return Array.from(map.values()).sort((a, b) => Number(a.value.split('|')[0]) - Number(b.value.split('|')[0]));
+  }, [segments, selectedBeginRM, selectedBeginDisp]);
 
   const endDispOptions = useMemo(() => {
-    const filtered = data.filter(item => {
-      const matchesHighway = !selectedHighway || String(item.TX_SIGNED_HIGHWAY_RDBD_ID) === selectedHighway;
-      const matchesCounty = !selectedCounty || item.COUNTY === selectedCounty;
-      const matchesBeginRM = selectedBeginRM.length === 0 || selectedBeginRM.includes(String(item.TX_BEG_REF_MARKER_NBR));
-      const matchesEndRM = selectedEndRM.length === 0 || selectedEndRM.includes(String(item.TX_END_REF_MARKER_NBR));
-      const matchesBeginDisp = selectedBeginDisp.length === 0 || selectedBeginDisp.includes(String(item.TX_BEG_REF_MRKR_DISP));
-      return matchesHighway && matchesCounty && matchesBeginRM && matchesEndRM && matchesBeginDisp;
-    });
-
-    return [
-      ...new Set(
-        filtered
-          .map(item => {
-            const disp = item.TX_END_REF_MARKER_DISP;
-            return disp !== null && disp !== undefined ? String(disp).trim() : null;
-          })
-          .filter(Boolean)
-      ),
-    ]
-      .sort((a, b) => Number(a) - Number(b))
-      .map(d => ({ value: d!, label: d! }));
-  }, [data, selectedHighway, selectedCounty, selectedBeginRM, selectedEndRM, selectedBeginDisp]);
-
-  // Reset dependent filters when parent changes
-  useEffect(() => {
-    if (selectedHighway) {
-      setSelectedBeginRM([]);
-      setSelectedBeginDisp([]);
-      setSelectedEndRM([]);
-      setSelectedEndDisp([]);
-      // Auto-select first county
-      if (countyOptions.length > 0) {
-        setSelectedCounty(countyOptions[0].value);
-      }
-    }
-  }, [selectedHighway, countyOptions]);
-
-  useEffect(() => {
-    if (selectedCounty) {
-      setSelectedBeginRM([]);
-      setSelectedBeginDisp([]);
-      setSelectedEndRM([]);
-      setSelectedEndDisp([]);
-    }
-  }, [selectedCounty]);
-
-  useEffect(() => {
-    if (selectedBeginRM.length > 0) {
-      setSelectedEndRM([]);
-      setSelectedBeginDisp([]);
-      setSelectedEndDisp([]);
-    }
-  }, [selectedBeginRM]);
-
-  useEffect(() => {
-    if (selectedBeginDisp.length > 0) {
-      setSelectedEndDisp([]);
-    }
-  }, [selectedBeginDisp]);
-
-  useEffect(() => {
-    if (selectedEndRM.length > 0) {
-      setSelectedEndDisp([]);
-    }
-  }, [selectedEndRM]);
-
-  // Filter data based on selections
-  const filteredData = useMemo(() => {
-    return data.filter(item => {
+    const beginSet = new Set(selectedBeginRM);
+    const dispSet = new Set(selectedBeginDisp.map(Number).filter(Number.isFinite));
+    const endSet = new Set(selectedEndRM);
+    const filtered = segments.filter(s => {
+      const bKey = `${s.intRMStart}|${s.chrRMStartSuffix ?? ''}`;
+      const eKey = `${s.intRMEnd}|${s.chrRMEndSuffix ?? ''}`;
       return (
-        (!selectedHighway || String(item.TX_SIGNED_HIGHWAY_RDBD_ID) === selectedHighway) &&
-        (!selectedCounty || item.COUNTY === selectedCounty) &&
-        (!selectedBeginRM.length || selectedBeginRM.includes(String(item.TX_BEG_REF_MARKER_NBR))) &&
-        (!selectedBeginDisp.length || selectedBeginDisp.includes(String(item.TX_BEG_REF_MRKR_DISP))) &&
-        (!selectedEndRM.length || selectedEndRM.includes(String(item.TX_END_REF_MARKER_NBR))) &&
-        (!selectedEndDisp.length || selectedEndDisp.includes(String(item.TX_END_REF_MARKER_DISP)))
+        (beginSet.size === 0 || beginSet.has(bKey)) &&
+        (dispSet.size === 0 || dispSet.has(Number(s.fltDispStart))) &&
+        (endSet.size === 0 || endSet.has(eKey))
       );
     });
-  }, [data, selectedHighway, selectedCounty, selectedBeginRM, selectedBeginDisp, selectedEndRM, selectedEndDisp]);
+    return [...new Set(filtered.map(s => Number(s.fltDispEnd)).filter(Number.isFinite))]
+      .sort((a, b) => a - b)
+      .map(v => ({ value: String(v), label: String(v) }));
+  }, [segments, selectedBeginRM, selectedBeginDisp, selectedEndRM]);
 
-  // Compute weighted scores by year
-  const computedData = useMemo(() => {
-    if (!filteredData.length) return [];
+  // Reset cascading deps
+  useEffect(() => { setSelectedBeginRM([]); setSelectedBeginDisp([]); setSelectedEndRM([]); setSelectedEndDisp([]); }, [selectedCounty]);
+  useEffect(() => { setSelectedBeginDisp([]); setSelectedEndRM([]); setSelectedEndDisp([]); }, [selectedBeginRM]);
+  useEffect(() => { setSelectedEndDisp([]); }, [selectedBeginDisp]);
+  useEffect(() => { setSelectedEndDisp([]); }, [selectedEndRM]);
 
-    const isInitialLoad =
-      !selectedHighway &&
-      !selectedBeginRM.length &&
-      !selectedEndRM.length &&
-      !selectedBeginDisp.length &&
-      !selectedEndDisp.length;
+  const fetchScores = useCallback(async (segmentIds: number[]) => {
+    setApplying(true);
+    try {
+      const res = await authedFetch(
+        `${API_BASE}/db/pmis/scores_by_year?resource_id=${RESOURCE_ID}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ segmentIds }),
+        }
+      );
+      const json = await res.json();
+      const raw = json?.data ?? json;
+      const rows: any[] = Array.isArray(raw) ? raw : [];
+      if (!Array.isArray(raw)) console.warn('[condition-analysis] unexpected scores response:', JSON.stringify(json).slice(0, 200));
+      const mapped = rows.map(r => ({
+        effYear: r.effYear,
+        weightedConditionScore: r.weightedConditionScore ?? 0,
+        weightedDistressScore: r.weightedDistressScore ?? 0,
+        weightedRideScore: r.weightedRideScore ?? 0,
+        acpPatches: r.CrcpAsphaltPatchesPerMile ?? 0,
+        pccPatches: r.CrcpConcretePatchesPerMile ?? 0,
+        spalledCracks: r.CrcpSpalledCracksPerMile ?? 0,
+        punchouts: r.CrcpPunchoutsPerMile ?? 0,
+        jcpFailedJoints: r.JcpFailedJointsPerMile ?? 0,
+        jcpFailures: r.JcpFailuresPerMile ?? 0,
+        jcpLongCracks: r.JcpLongitudinalCracksPerMile ?? 0,
+        jcpPCCPatches: r.JcpConcretePatchesPerMile ?? 0,
+        jcpShatteredSlabs: r.JcpShatteredSlabsPerMile ?? 0,
+      }));
+      setScores(mapped);
 
-    // Separate data by pavement type FIRST (matching web version)
-    const crcpData = filteredData.filter(d => 
-      (typeof d.DETAILED_PAV_TYPE === 'string' && d.DETAILED_PAV_TYPE.includes('CRCP')) ||
-      (typeof d.DETAILED_PAV_TYPE === 'number' && d.DETAILED_PAV_TYPE === 1)
-    );
-    
-    const jcpData = filteredData.filter(d => 
-      (typeof d.DETAILED_PAV_TYPE === 'string' && (d.DETAILED_PAV_TYPE.includes('JRCP') || d.DETAILED_PAV_TYPE.includes('JPCP'))) ||
-      (typeof d.DETAILED_PAV_TYPE === 'number' && d.DETAILED_PAV_TYPE >= 2 && d.DETAILED_PAV_TYPE <= 3)
-    );
+      // Auto-detect CRCP vs JCP from the data so toggle matches the highway type
+      const hasCrcp = rows.some(r =>
+        (r.CrcpAsphaltPatchesPerMile ?? 0) > 0 ||
+        (r.CrcpConcretePatchesPerMile ?? 0) > 0 ||
+        (r.CrcpSpalledCracksPerMile ?? 0) > 0 ||
+        (r.CrcpPunchoutsPerMile ?? 0) > 0
+      );
+      const hasJcp = rows.some(r =>
+        (r.JcpFailedJointsPerMile ?? 0) > 0 ||
+        (r.JcpFailuresPerMile ?? 0) > 0 ||
+        (r.JcpLongitudinalCracksPerMile ?? 0) > 0 ||
+        (r.JcpConcretePatchesPerMile ?? 0) > 0 ||
+        (r.JcpShatteredSlabsPerMile ?? 0) > 0
+      );
+      if (hasJcp && !hasCrcp) setShowCRCP(false);
+      else if (hasCrcp) setShowCRCP(true);
+    } catch (err) {
+      console.error('Error fetching scores:', err);
+    } finally {
+      setApplying(false);
+    }
+  }, []);
 
-    // Group by year for each pavement type
-    const groupedByYear: { [year: number]: PMISData[] } = {};
-    const crcpGroupedByYear: { [year: number]: PMISData[] } = {};
-    const jcpGroupedByYear: { [year: number]: PMISData[] } = {};
-    
-    filteredData.forEach(item => {
-      const year = item.EFF_YEAR;
-      if (!groupedByYear[year]) groupedByYear[year] = [];
-      groupedByYear[year].push(item);
-    });
-
-    crcpData.forEach(item => {
-      const year = item.EFF_YEAR;
-      if (!crcpGroupedByYear[year]) crcpGroupedByYear[year] = [];
-      crcpGroupedByYear[year].push(item);
-    });
-
-    jcpData.forEach(item => {
-      const year = item.EFF_YEAR;
-      if (!jcpGroupedByYear[year]) jcpGroupedByYear[year] = [];
-      jcpGroupedByYear[year].push(item);
-    });
-
-    // Compute general scores
-    const generalScores = Object.entries(groupedByYear).map(([year, groupData]) => {
-      const totalLength = groupData.reduce((sum, d) => sum + (d.TX_LENGTH || 0), 0);
-      if (!totalLength) return null;
-
-      const weightedConditionScore =
-        groupData.reduce((sum, d) => sum + (d.TX_CONDITION_SCORE || 0) * (d.TX_LENGTH || 0), 0) / totalLength;
-      const weightedDistressScore =
-        groupData.reduce((sum, d) => sum + (d.TX_DISTRESS_SCORE || 0) * (d.TX_LENGTH || 0), 0) / totalLength;
-      const weightedRideScore =
-        groupData.reduce((sum, d) => sum + (d.TX_RIDE_SCORE || 0) * (d.TX_LENGTH || 0), 0) / totalLength;
-
-      return {
-        effYear: Number(year),
-        weightedConditionScore,
-        weightedDistressScore,
-        weightedRideScore,
-      };
-    }).filter(Boolean);
-
-    // Compute CRCP scores
-    const crcpScores = Object.entries(crcpGroupedByYear).map(([year, groupData]) => {
-      const totalLength = groupData.reduce((sum, d) => sum + (d.TX_LENGTH || 0), 0);
-      if (!totalLength) return null;
-
-      const totalACPPatches = groupData.reduce((sum, d) => sum + (d.TX_CRCP_ACP_PATCHES_QTY || 0), 0);
-      const totalPCCPatches = groupData.reduce((sum, d) => sum + (d.TX_CRCP_PCC_PATCHES_QTY || 0), 0);
-      const totalSpalledCracks = groupData.reduce((sum, d) => sum + (d.TX_CRCP_SPALLED_CRACKS_QTY || 0), 0);
-      const totalPunchouts = groupData.reduce((sum, d) => sum + (d.TX_CRCP_PUNCHOUT_QTY || 0), 0);
-
-      return {
-        effYear: Number(year),
-        ...(isInitialLoad ? {
-          acpPatches: totalACPPatches / totalLength,
-          pccPatches: totalPCCPatches / totalLength,
-          spalledCracks: totalSpalledCracks / totalLength,
-          punchouts: totalPunchouts / totalLength,
-        } : {
-          acpPatches: groupData.length > 0 ? (groupData[0].TX_CRCP_ACP_PATCHES_QTY || 0) : 0,
-          pccPatches: groupData.length > 0 ? (groupData[0].TX_CRCP_PCC_PATCHES_QTY || 0) : 0,
-          spalledCracks: groupData.length > 0 ? (groupData[0].TX_CRCP_SPALLED_CRACKS_QTY || 0) : 0,
-          punchouts: groupData.length > 0 ? (groupData[0].TX_CRCP_PUNCHOUT_QTY || 0) : 0,
-        }),
-      };
-    }).filter(Boolean);
-
-    // Compute JCP scores
-    const jcpScores = Object.entries(jcpGroupedByYear).map(([year, groupData]) => {
-      const totalLength = groupData.reduce((sum, d) => sum + (d.TX_LENGTH || 0), 0);
-      if (!totalLength) return null;
-
-      const totalJCPFailedJoints = groupData.reduce((sum, d) => sum + (d.TX_JCP_FAILED_JNTS_CRACKS_QTY || 0), 0);
-      const totalJCPFailures = groupData.reduce((sum, d) => sum + (d.TX_JCP_FAILURES_QTY || 0), 0);
-      const totalJCPLongCracks = groupData.reduce((sum, d) => sum + (d.TX_JCP_LONGITUDE_CRACKS_QTY || 0), 0);
-      const totalJCPPCCPatches = groupData.reduce((sum, d) => sum + (d.TX_JCP_PCC_PATCHES_QTY || 0), 0);
-      const totalJCPShatteredSlabs = groupData.reduce((sum, d) => sum + (d.TX_JCP_SHATTERED_SLABS_QTY || 0), 0);
-
-      return {
-        effYear: Number(year),
-        ...(isInitialLoad ? {
-          jcpFailedJoints: totalJCPFailedJoints / totalLength,
-          jcpFailures: totalJCPFailures / totalLength,
-          jcpLongCracks: totalJCPLongCracks / totalLength,
-          jcpPCCPatches: totalJCPPCCPatches / totalLength,
-          jcpShatteredSlabs: totalJCPShatteredSlabs / totalLength,
-        } : {
-          jcpFailedJoints: (() => {
-            const jcpRow = groupData.find(row => 
-              row.BROAD_PAV_TYPE?.includes('JCP') || row.TX_JCP_FAILED_JNTS_CRACKS_QTY !== null
-            ) || groupData[0];
-            return jcpRow.TX_JCP_FAILED_JNTS_CRACKS_QTY || 0;
-          })(),
-          jcpFailures: (() => {
-            const jcpRow = groupData.find(row => 
-              row.BROAD_PAV_TYPE?.includes('JCP') || row.TX_JCP_FAILURES_QTY !== null
-            ) || groupData[0];
-            return jcpRow.TX_JCP_FAILURES_QTY || 0;
-          })(),
-          jcpLongCracks: (() => {
-            const jcpRow = groupData.find(row => 
-              row.BROAD_PAV_TYPE?.includes('JCP') || row.TX_JCP_LONGITUDE_CRACKS_QTY !== null
-            ) || groupData[0];
-            return jcpRow.TX_JCP_LONGITUDE_CRACKS_QTY || 0;
-          })(),
-          jcpPCCPatches: (() => {
-            const jcpRow = groupData.find(row => 
-              row.BROAD_PAV_TYPE?.includes('JCP') || row.TX_JCP_PCC_PATCHES_QTY !== null
-            ) || groupData[0];
-            return jcpRow.TX_JCP_PCC_PATCHES_QTY || 0;
-          })(),
-          jcpShatteredSlabs: (() => {
-            const jcpRow = groupData.find(row => 
-              row.BROAD_PAV_TYPE?.includes('JCP') || row.TX_JCP_SHATTERED_SLABS_QTY !== null
-            ) || groupData[0];
-            return jcpRow.TX_JCP_SHATTERED_SLABS_QTY || 0;
-          })(),
-        }),
-      };
-    }).filter(Boolean);
-
-    // Merge all scores by year
-    return generalScores.map(generalScore => {
-      const crcpScore = crcpScores.find(score => score?.effYear === generalScore?.effYear);
-      const jcpScore = jcpScores.find(score => score?.effYear === generalScore?.effYear);
-      
-      return {
-        ...generalScore,
-        ...(crcpScore || {}),
-        ...(jcpScore || {}),
-      };
-    }).sort((a, b) => (a?.effYear || 0) - (b?.effYear || 0)) as YearlyData[];
-  }, [filteredData, selectedHighway, selectedBeginRM, selectedEndRM, selectedBeginDisp, selectedEndDisp]);
+  const computedData = scores;
 
   // Get latest year data
   const latestYearData = useMemo(() => {
@@ -593,13 +556,35 @@ export default function ConditionAnalysisScreen() {
     return computedData[computedData.length - 1];
   }, [computedData]);
 
+  const applyFilters = useCallback(() => {
+    const beginSet = new Set(selectedBeginRM);
+    const dispSet = new Set(selectedBeginDisp.map(Number));
+    const endSet = new Set(selectedEndRM);
+    const endDispSet = new Set(selectedEndDisp.map(Number));
+
+    const filtered = segments.filter(s => {
+      const bKey = `${s.intRMStart}|${s.chrRMStartSuffix ?? ''}`;
+      const eKey = `${s.intRMEnd}|${s.chrRMEndSuffix ?? ''}`;
+      return (
+        (beginSet.size === 0 || beginSet.has(bKey)) &&
+        (dispSet.size === 0 || dispSet.has(Number(s.fltDispStart))) &&
+        (endSet.size === 0 || endSet.has(eKey)) &&
+        (endDispSet.size === 0 || endDispSet.has(Number(s.fltDispEnd)))
+      );
+    });
+
+    fetchScores(filtered.length > 0 ? filtered.map(s => s.intSegmentId) : []);
+  }, [segments, selectedBeginRM, selectedBeginDisp, selectedEndRM, selectedEndDisp, fetchScores]);
+
   const resetFilters = () => {
     setSelectedHighway(null);
-    setSelectedCounty('');
+    setSelectedCounty(null);
     setSelectedBeginRM([]);
     setSelectedBeginDisp([]);
     setSelectedEndRM([]);
     setSelectedEndDisp([]);
+    setSegments([]);
+    fetchScores([]);
   };
 
   // Prepare chart data
@@ -632,63 +617,46 @@ export default function ConditionAnalysisScreen() {
   }, [computedData]);
 
   const barChartData = useMemo(() => {
-    if (!computedData.length) return { labels: [], datasets: [] };
+    if (!computedData.length) return { labels: [], datasets: [], yMax: 10 };
+
+    const crcpValues = [
+      ...computedData.map(d => d.acpPatches ?? 0),
+      ...computedData.map(d => d.pccPatches ?? 0),
+      ...computedData.map(d => d.spalledCracks ?? 0),
+      ...computedData.map(d => d.punchouts ?? 0),
+    ];
+    const jcpValues = [
+      ...computedData.map(d => d.jcpFailedJoints ?? 0),
+      ...computedData.map(d => d.jcpFailures ?? 0),
+      ...computedData.map(d => d.jcpLongCracks ?? 0),
+      ...computedData.map(d => d.jcpPCCPatches ?? 0),
+      ...computedData.map(d => d.jcpShatteredSlabs ?? 0),
+    ];
+    const activeValues = showCRCP ? crcpValues : jcpValues;
+    const dataMax = activeValues.length > 0 ? Math.max(...activeValues) : 0;
+    const yMax = dataMax <= 10 ? 10 : dataMax + 2;
 
     if (showCRCP) {
       return {
         labels: computedData.map(d => String(d.effYear)),
+        yMax,
         datasets: [
-          {
-            label: 'ACP Patches',
-            data: computedData.map(d => d.acpPatches ?? 0),
-            color: '#eab308',
-          },
-          {
-            label: 'PCC Patches',
-            data: computedData.map(d => d.pccPatches ?? 0),
-            color: '#f97316',
-          },
-          {
-            label: 'Spalled Cracks',
-            data: computedData.map(d => d.spalledCracks ?? 0),
-            color: '#8b5cf6',
-          },
-          {
-            label: 'Punchouts',
-            data: computedData.map(d => d.punchouts ?? 0),
-            color: '#ef4444',
-          },
+          { label: 'ACP Patches',    data: computedData.map(d => d.acpPatches ?? 0),   color: '#22c55e' },
+          { label: 'PCC Patches',    data: computedData.map(d => d.pccPatches ?? 0),   color: '#3b82f6' },
+          { label: 'Spalled Cracks', data: computedData.map(d => d.spalledCracks ?? 0), color: '#f97316' },
+          { label: 'Punchouts',      data: computedData.map(d => d.punchouts ?? 0),    color: '#ef4444' },
         ],
       };
     } else {
       return {
         labels: computedData.map(d => String(d.effYear)),
+        yMax,
         datasets: [
-          {
-            label: 'Failed Joints',
-            data: computedData.map(d => d.jcpFailedJoints ?? 0),
-            color: '#eab308',
-          },
-          {
-            label: 'Failures',
-            data: computedData.map(d => d.jcpFailures ?? 0),
-            color: '#f97316',
-          },
-          {
-            label: 'Long Cracks',
-            data: computedData.map(d => d.jcpLongCracks ?? 0),
-            color: '#8b5cf6',
-          },
-          {
-            label: 'PCC Patches',
-            data: computedData.map(d => d.jcpPCCPatches ?? 0),
-            color: '#ef4444',
-          },
-          {
-            label: 'Shattered Slabs',
-            data: computedData.map(d => d.jcpShatteredSlabs ?? 0),
-            color: '#06b6d4',
-          },
+          { label: 'Failed Joints',       data: computedData.map(d => d.jcpFailedJoints ?? 0), color: '#22c55e' },
+          { label: 'Failures',            data: computedData.map(d => d.jcpFailures ?? 0),     color: '#3b82f6' },
+          { label: 'Longitudinal Cracks', data: computedData.map(d => d.jcpLongCracks ?? 0),   color: '#f97316' },
+          { label: 'PCC Patches',         data: computedData.map(d => d.jcpPCCPatches ?? 0),   color: '#ef4444' },
+          { label: 'Shattered Slabs',     data: computedData.map(d => d.jcpShatteredSlabs ?? 0), color: '#6b7280' },
         ],
       };
     }
@@ -745,7 +713,7 @@ export default function ConditionAnalysisScreen() {
                       !selectedHighway && styles.filterButtonPlaceholder,
                     ]}
                   >
-                    {selectedHighway || 'Select Highway'}
+                    {selectedHighway?.label || 'Select Highway'}
                   </Text>
                   <Ionicons name="chevron-down" size={20} color="#666" />
                 </TouchableOpacity>
@@ -765,7 +733,7 @@ export default function ConditionAnalysisScreen() {
                         !selectedCounty && styles.filterButtonPlaceholder,
                       ]}
                     >
-                      {selectedCounty ? formatLocationName(selectedCounty) : 'Select County'}
+                      {selectedCounty ? formatLocationName(selectedCounty.label) : 'Select County'}
                     </Text>
                     <Ionicons name="chevron-down" size={20} color="#666" />
                   </TouchableOpacity>
@@ -934,6 +902,14 @@ export default function ConditionAnalysisScreen() {
                 </TouchableOpacity>
               </View>
 
+              {/* Apply Filters Button */}
+              {segments.length > 0 && (
+                <TouchableOpacity style={styles.applyFiltersButton} onPress={applyFilters}>
+                  <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                  <Text style={styles.resetButtonText}>Apply Filters</Text>
+                </TouchableOpacity>
+              )}
+
               {/* Reset Button */}
               <TouchableOpacity style={styles.resetButton} onPress={resetFilters}>
                 <Ionicons name="refresh-outline" size={18} color="#fff" />
@@ -942,6 +918,14 @@ export default function ConditionAnalysisScreen() {
             </View>
           )}
         </View>
+
+        {/* Applying indicator */}
+        {applying && (
+          <View style={styles.applyingRow}>
+            <ActivityIndicator size="small" color="#3b82f6" />
+            <Text style={styles.applyingText}>Updating scores...</Text>
+          </View>
+        )}
 
         {/* Summary Section */}
         {latestYearData && (
@@ -1107,6 +1091,7 @@ export default function ConditionAnalysisScreen() {
                   height={280}
                   yAxisTitle={`${showCRCP ? 'CRCP' : 'JCP'} Distresses per Mile`}
                   xAxisTitle="Year"
+                  yMax={barChartData.yMax}
                 />
               </View>
             </View>
@@ -1115,22 +1100,28 @@ export default function ConditionAnalysisScreen() {
       </ScrollView>
 
       {/* Modals */}
-      <MultiSelectModal
+      <SingleSelectSearchModal
         visible={showHighwayModal}
         onClose={() => setShowHighwayModal(false)}
         title="Select Highway"
         options={highwayOptions}
-        selectedValues={selectedHighway ? [selectedHighway] : []}
-        onSelect={values => setSelectedHighway(values[0] || null)}
+        selectedValue={selectedHighway?.value ?? null}
+        onSelect={value => {
+          const opt = highwayOptions.find(h => h.value === value) ?? null;
+          setSelectedHighway(opt);
+        }}
       />
 
-      <MultiSelectModal
+      <SingleSelectSearchModal
         visible={showCountyModal}
         onClose={() => setShowCountyModal(false)}
         title="Select County"
-        options={countyOptions}
-        selectedValues={selectedCounty ? [selectedCounty] : []}
-        onSelect={values => setSelectedCounty(values[0] || '')}
+        options={countyOptions.map(c => ({ value: String(c.value), label: c.label }))}
+        selectedValue={selectedCounty ? String(selectedCounty.value) : null}
+        onSelect={value => {
+          const opt = countyOptions.find(c => String(c.value) === value) ?? null;
+          setSelectedCounty(opt);
+        }}
       />
 
       <MultiSelectModal
@@ -1269,6 +1260,27 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 4,
     gap: 6,
+  },
+  applyFiltersButton: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#3b82f6',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 4,
+    gap: 6,
+  },
+  applyingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    gap: 8,
+  },
+  applyingText: {
+    fontSize: 13,
+    color: '#3b82f6',
   },
   resetButtonText: {
     color: '#fff',
@@ -1503,5 +1515,46 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#fff',
+  },
+  searchInput: {
+    margin: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#f9fafb',
+    fontSize: 14,
+    color: '#333',
+  },
+  singleOptionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  singleOptionItemSelected: {
+    backgroundColor: '#eff6ff',
+  },
+  singleOptionTextSelected: {
+    color: '#2563eb',
+    fontWeight: '600',
+  },
+  noResultsText: {
+    textAlign: 'center',
+    padding: 24,
+    color: '#9ca3af',
+    fontSize: 14,
+  },
+  modalBackdrop: {
+    flex: 1,
+  },
+  singleSelectModalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '70%',
   },
 });
