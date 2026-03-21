@@ -68,7 +68,7 @@ export default function DrawerLayout() {
         name="forensic"
         options={{
           title: 'Forensic Evaluations',
-          headerLeft: () => <BackButton />,
+          headerShown: false,
         }}
       />
       <Stack.Screen

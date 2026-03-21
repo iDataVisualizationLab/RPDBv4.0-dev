@@ -145,22 +145,16 @@ export async function fetchSections(geojsonPath: string): Promise<Section[]> {
     const data: GeoJSONData = await response.json();
     
     return data.features
-      .filter(feature => {
-        const coords = feature.geometry?.coordinates;
-        return (
-          (feature.geometry?.type === 'Point' && Array.isArray(coords) && coords.length === 2) ||
-          (feature.geometry?.type === 'LineString' && Array.isArray(coords) && coords.length >= 2)
-        );
-      })
       .map((feature, index) => {
         let longitude = 0, latitude = 0;
-        
-        if (feature.geometry.type === 'Point') {
-          [longitude, latitude] = feature.geometry.coordinates as number[];
-        } else if (feature.geometry.type === 'LineString') {
-          const coords = feature.geometry.coordinates as number[][];
-          const [lon1, lat1] = coords[0];
-          const [lon2, lat2] = coords[coords.length - 1];
+        const geomType = feature.geometry?.type;
+        const coords = feature.geometry?.coordinates;
+        if (geomType === 'Point' && Array.isArray(coords) && coords.length === 2) {
+          [longitude, latitude] = coords as number[];
+        } else if (geomType === 'LineString' && Array.isArray(coords) && coords.length >= 2) {
+          const lineCoords = coords as number[][];
+          const [lon1, lat1] = lineCoords[0];
+          const [lon2, lat2] = lineCoords[lineCoords.length - 1];
           longitude = (lon1 + lon2) / 2;
           latitude = (lat1 + lat2) / 2;
         }
@@ -197,29 +191,23 @@ export async function fetchSections(geojsonPath: string): Promise<Section[]> {
 export async function fetchSectionsByType(typeName: string, token?: string | null): Promise<Section[]> {
   try {
     const response = await authFetch(
-      `${API_BASE}/db/geo_sections/by-section-type/${encodeURIComponent(typeName)}`,
-      { headers }
+      `${API_BASE}/db/geo_sections/by-section-type/${encodeURIComponent(typeName)}`
     );
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     const data: GeoJSONData = await response.json();
     return data.features
-      .filter(feature => {
-        const coords = feature.geometry?.coordinates;
-        return (
-          (feature.geometry?.type === 'Point' && Array.isArray(coords) && coords.length === 2) ||
-          (feature.geometry?.type === 'LineString' && Array.isArray(coords) && coords.length >= 2)
-        );
-      })
       .map((feature, index) => {
         let longitude = 0, latitude = 0;
-        if (feature.geometry.type === 'Point') {
-          [longitude, latitude] = feature.geometry.coordinates as number[];
-        } else if (feature.geometry.type === 'LineString') {
-          const coords = feature.geometry.coordinates as number[][];
-          const [lon1, lat1] = coords[0];
-          const [lon2, lat2] = coords[coords.length - 1];
+        const geomType = feature.geometry?.type;
+        const coords = feature.geometry?.coordinates;
+        if (geomType === 'Point' && Array.isArray(coords) && coords.length === 2) {
+          [longitude, latitude] = coords as number[];
+        } else if (geomType === 'LineString' && Array.isArray(coords) && coords.length >= 2) {
+          const lineCoords = coords as number[][];
+          const [lon1, lat1] = lineCoords[0];
+          const [lon2, lat2] = lineCoords[lineCoords.length - 1];
           longitude = (lon1 + lon2) / 2;
           latitude = (lat1 + lat2) / 2;
         }

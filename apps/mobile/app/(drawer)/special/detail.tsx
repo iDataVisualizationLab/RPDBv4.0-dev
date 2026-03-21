@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, useWindowDimensions, Image, Modal, TouchableWithoutFeedback, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Section, PROXY_URL, SPECIAL_SECTIONS_CATEGORIES } from '@/services/sectionsApi';
+import { Section, PROXY_URL, API_BASE } from '@/services/sectionsApi';
+import { authFetch } from '@/services/api';
 import { LineChart } from 'react-native-chart-kit';
 import GroupedBarChart from '@/components/GroupedBarChart';
 import { useMap } from '@/context/MapContext';
@@ -73,7 +74,18 @@ export default function SpecialSectionDetailScreen() {
   const [surveyImages, setSurveyImages] = useState<SurveyImage[]>([]);
   const [loadingImages, setLoadingImages] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [resourceId, setResourceId] = useState<number | null>(null);
+  const [fullSectionData, setFullSectionData] = useState<any | null>(null);
   const scrollRef = useRef<any>(null);
+
+  // Fetch ResourceId from DB on mount
+  useEffect(() => {
+    if (!section?.id) return;
+    authFetch(`${API_BASE}/db/sections/${section.id}`)
+      .then(res => res.json())
+      .then(json => { const full = json?.data ?? json; setResourceId(full?.ResourceId ?? null); setFullSectionData(full ?? null); })
+      .catch(() => {});
+  }, [section?.id]);
 
   // Reports state
   const [reports, setReports] = useState<Report[]>([]);
@@ -92,7 +104,7 @@ export default function SpecialSectionDetailScreen() {
   const allImages = useMemo(() => {
     return Object.entries(groupedImages)
       .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
-      .flatMap(([date, imgs]) => imgs.map(p => `${PROXY_URL}${p}`));
+      .flatMap(([date, imgs]) => imgs.map(p => p.startsWith('http') ? p : `${PROXY_URL}${p}`));
   }, [groupedImages]);
 
   const isNumberLike = (v: any) => {
@@ -148,84 +160,92 @@ export default function SpecialSectionDetailScreen() {
     }
   };
 
-  // Get base path for this category
-  const getBasePath = () => {
-    if (!categoryId) return null;
-    const category = SPECIAL_SECTIONS_CATEGORIES.find(c => c.id === categoryId);
-    if (!category) return null;
-    // geojsonPath examples:
-    // '/special_sections/whitetopping/excel_files/whitetopping_info.geojson'
-    // We want basePath -> '/special_sections/whitetopping'
-    return category.geojsonPath.replace(/\/excel_files\/[^^\/]+_info\.geojson$/, '').replace(/\/excel_files$/, '');
-  };
-
-  // Fetch survey data for this section
+  // Fetch surveys + images + reports from DB once resourceId is known
   useEffect(() => {
-    const fetchSurveyData = async () => {
-      if (!section?.sectionId || !categoryId) return;
-      const basePath = getBasePath();
-      if (!basePath) return;
-      
-      setLoadingSurvey(true);
-      try {
-        const res = await fetch(`${PROXY_URL}${basePath}/${section.sectionId}/survey_data/${section.sectionId}.json`);
-        if (res.ok) {
-          const data = await res.json();
-          setSurveyData(data);
-        }
-      } catch (err) {
-        console.error('Error fetching survey data:', err);
-      } finally {
-        setLoadingSurvey(false);
-      }
-    };
-    fetchSurveyData();
-  }, [section?.sectionId, categoryId]);
+    if (!section?.id || resourceId === null) return;
 
-  // Fetch survey images for this section
-  useEffect(() => {
-    const fetchSurveyImages = async () => {
-      if (!section?.sectionId || !categoryId) return;
-      const basePath = getBasePath();
-      if (!basePath) return;
-      
-      setLoadingImages(true);
-      try {
-        const res = await fetch(`${PROXY_URL}${basePath}/${section.sectionId}/survey_data/pictures/picture_dates.json`);
-        if (res.ok) {
-          const data = await res.json();
-          setSurveyImages(data);
+    setLoadingSurvey(true);
+    Promise.all([
+      authFetch(`${API_BASE}/db/sections/${section.id}/lte?resource_id=${resourceId}`).then(r => r.json()),
+      authFetch(`${API_BASE}/db/sections/${section.id}/deflection?resource_id=${resourceId}`).then(r => r.json()),
+    ]).then(([lteJson, deflJson]) => {
+      // Raw API returns fltSmall, fltMedium, fltLarge (not values.S/M/L)
+      const lteRows: any[] = lteJson?.data ?? lteJson ?? [];
+      const byYearAcc: Record<number, { S: number[]; M: number[]; L: number[]; Winter: number[]; Summer: number[] }> = {};
+      for (const row of lteRows) {
+        const yr = row.intYear;
+        if (!yr) continue;
+        if (!byYearAcc[yr]) byYearAcc[yr] = { S: [], M: [], L: [], Winter: [], Summer: [] };
+        const s = row.fltSmall, m = row.fltMedium, l = row.fltLarge;
+        if (s != null) byYearAcc[yr].S.push(s);
+        if (m != null) byYearAcc[yr].M.push(m);
+        if (l != null) byYearAcc[yr].L.push(l);
+        const vals = [s, m, l].filter((v): v is number => v != null);
+        if (vals.length > 0) {
+          const seasonAvg = vals.reduce((a, b) => a + b, 0) / vals.length;
+          const season = (row.strSeason || '').toLowerCase();
+          if (season.includes('winter')) byYearAcc[yr].Winter.push(seasonAvg);
+          if (season.includes('summer')) byYearAcc[yr].Summer.push(seasonAvg);
         }
-      } catch (err) {
-        console.error('Error fetching survey images:', err);
-      } finally {
-        setLoadingImages(false);
       }
-    };
-    fetchSurveyImages();
-  }, [section?.sectionId, categoryId]);
+      const lteAvg = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : undefined;
+      const lteSurveys: LTEData[] = Object.entries(byYearAcc)
+        .map(([yr, acc]) => ({
+          Year: Number(yr),
+          S: lteAvg(acc.S),
+          M: lteAvg(acc.M),
+          L: lteAvg(acc.L),
+          Winter: lteAvg(acc.Winter),
+          Summer: lteAvg(acc.Summer),
+        }))
+        .sort((a, b) => a.Year - b.Year);
 
-  // Fetch reports for this category
-  useEffect(() => {
-    const fetchReports = async () => {
-      if (!categoryId) return;
-      setLoadingReports(true);
-      try {
-        const res = await fetch(`${PROXY_URL}/special_sections/${categoryId}/reports/reports_info.json`);
-        if (res.ok) {
-          const data = await res.json();
-          // Handle both array and { value: [...] } formats
-          const reportsList = Array.isArray(data) ? data : (data.value || []);
-          setReports(reportsList);
-        }
-      } catch (err) {
-        console.error('Error fetching reports:', err);
-      } finally {
-        setLoadingReports(false);
+      // Raw API returns fltDmi0Value, fltDmi50Value, etc. (not a values object)
+      const deflSurveys: any[] = deflJson?.data ?? deflJson ?? [];
+      let deflRows: DeflectionData[] = [];
+      if (deflSurveys.length > 0) {
+        const dmiSet = new Set<number>();
+        deflSurveys.forEach((s: any) => {
+          Object.keys(s).forEach(k => {
+            if (k.startsWith('fltDmi') && k.endsWith('Value')) {
+              const dmi = Number(k.replace('fltDmi', '').replace('Value', ''));
+              if (!isNaN(dmi)) dmiSet.add(dmi);
+            }
+          });
+        });
+        const dmiPositions = Array.from(dmiSet).sort((a, b) => a - b);
+        deflRows = dmiPositions.map(dmi => {
+          const entry: DeflectionData = { DMI: dmi };
+          deflSurveys.forEach((s: any) => {
+            const key = `${s.intYear} ${s.strSeason || ''}`.trim();
+            const val = s[`fltDmi${dmi}Value`];
+            if (val != null) entry[key] = val;
+          });
+          return entry;
+        });
       }
-    };
-    fetchReports();
-  }, [categoryId]);
+      setSurveyData({ LTE: lteSurveys.length > 0 ? lteSurveys : undefined, Deflection: deflRows.length > 0 ? deflRows : undefined });
+    }).catch(e => console.error('Error fetching surveys:', e)).finally(() => setLoadingSurvey(false));
+
+    setLoadingImages(true);
+    authFetch(`${API_BASE}/db/sections/${section.id}/survey_images?resource_id=${resourceId}`)
+      .then(r => r.json()).then(json => {
+        const rows: any[] = json?.data ?? json ?? [];
+        setSurveyImages(rows.map(r => ({ Date: r.datDate || '', Path: r.strUrlPath || '' })));
+      }).catch(e => console.error('Error fetching images:', e)).finally(() => setLoadingImages(false));
+
+    setLoadingReports(true);
+    authFetch(`${API_BASE}/db/assets/by-resource/${resourceId}?asset_type_code=REPORT`)
+      .then(r => r.json()).then(json => {
+        const rows: any[] = json?.data ?? json ?? [];
+        setReports(rows.map(r => ({
+          ID: String(r.intId || ''), Title: r.strName || 'Untitled',
+          'Research Project Number': r.strResearchProject, Authors: r.strAuthors,
+          Date: r.datAssetDate, 'Performing Organization': r.strOrganization,
+          Link: r.strFilePath || r.strUrlPath, Image: r.strImgPath,
+        })));
+      }).catch(e => console.error('Error fetching reports:', e)).finally(() => setLoadingReports(false));
+  }, [section?.id, resourceId]);
 
   // Open report URL
   const openReport = (link: string | undefined) => {
@@ -328,13 +348,13 @@ export default function SpecialSectionDetailScreen() {
                 </View>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>County</Text>
-                  <Text style={styles.infoValue}>{props['County'] || section.county}</Text>
+                  <Text style={styles.infoValue}>{props['County'] || fullSectionData?.CountyName || section.county}</Text>
                 </View>
               </View>
               <View style={styles.infoGrid}>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>Road ID</Text>
-                  <Text style={styles.infoValue}>{props['Highway'] || props['HWY'] || section.highway}</Text>
+                  <Text style={styles.infoValue}>{props['Highway'] || props['HWY'] || fullSectionData?.HighwayName || section.highway}</Text>
                 </View>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>GPS (Start)</Text>
@@ -351,11 +371,11 @@ export default function SpecialSectionDetailScreen() {
               <View style={styles.infoGrid}>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>Pavement Type</Text>
-                  <Text style={styles.infoValue}>{props['Pavement Type'] || props['Pvmt Type'] || section.pavementType || '-'}</Text>
+                  <Text style={styles.infoValue}>{props['Pavement Type'] || props['Pvmt Type'] || fullSectionData?.PavementTypeName || section.pavementType || '-'}</Text>
                 </View>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>Thickness</Text>
-                  <Text style={styles.infoValue}>{props['Thickness'] || props['Thickness (in.)'] || '-'}</Text>
+                  <Text style={styles.infoValue}>{props['Thickness'] || props['Thickness (in.)'] || (fullSectionData?.fltThicknessOfPavement ? `${fullSectionData.fltThicknessOfPavement} in.` : '-')}</Text>
                 </View>
               </View>
               <InfoRow label="Subbase" value={props['Subbase'] || props['Subbase Type']} />
@@ -378,7 +398,7 @@ export default function SpecialSectionDetailScreen() {
               <View style={styles.infoGrid}>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>Construction Year</Text>
-                  <Text style={styles.infoValue}>{props['Construction Year'] || props['Const Year'] || section.constructionYear || '-'}</Text>
+                  <Text style={styles.infoValue}>{props['Construction Year'] || props['Const Year'] || fullSectionData?.intConstructionYear || section.constructionYear || '-'}</Text>
                 </View>
                 <View style={styles.infoGridItem}>
                   <Text style={styles.infoLabel}>Begin RM</Text>
@@ -413,6 +433,198 @@ export default function SpecialSectionDetailScreen() {
               <ActivityIndicator size="small" color="#2563eb" />
             ) : (
               <>
+                {/* Deflection Data - Survey History */}
+                {surveyData?.Deflection && surveyData.Deflection.length > 0 && (
+                  <View style={styles.chartSection}>
+                    <Text style={[styles.chartTitle, { color: theme.text }]}>Deflection Data</Text>
+                    
+                    {(() => {
+                      const deflData = surveyData!.Deflection!;
+                      const SUMMER_COLORS = ['#FF6B35', '#FF8C42', '#FFA552', '#FFB562', '#FFC672', '#FFD482'];
+                      const WINTER_COLORS = ['#1E88E5', '#2196F3', '#26A69A', '#4DB6AC', '#42A5F5', '#64B5F6'];
+                      const OTHER_COLORS  = ['#757575', '#9E9E9E', '#BDBDBD', '#888888'];
+                      
+                      const getKeySeason = (key: string) => {
+                        const lower = key.toLowerCase();
+                        if (lower.includes('summer')) return 'summer';
+                        if (lower.includes('winter')) return 'winter';
+                        return 'other';
+                      };
+                      
+                      const formatDeflKey = (key: string) => {
+                        const yearMatch = key.match(/\d{4}/);
+                        const yr = yearMatch ? yearMatch[0].slice(-2) : '';
+                        const season = getKeySeason(key);
+                        const label = season === 'summer' ? 'Summer' : season === 'winter' ? 'Winter' : key;
+                        return yr ? `${label}_${yr}` : label;
+                      };
+                      
+                      const allKeys = Array.from(new Set(
+                        deflData.flatMap((item: any) => Object.keys(item))
+                      )).filter(k => k !== 'DMI');
+                      
+                      const summerKeys = allKeys.filter(k => getKeySeason(k) === 'summer');
+                      const winterKeys = allKeys.filter(k => getKeySeason(k) === 'winter');
+                      const otherKeys  = allKeys.filter(k => getKeySeason(k) === 'other');
+                      
+                      const allGrouped = [
+                        ...summerKeys.map((k, i) => ({ key: k, color: SUMMER_COLORS[i % SUMMER_COLORS.length] })),
+                        ...winterKeys.map((k, i) => ({ key: k, color: WINTER_COLORS[i % WINTER_COLORS.length] })),
+                        ...otherKeys.map((k, i)  => ({ key: k, color: OTHER_COLORS[i  % OTHER_COLORS.length] })),
+                      ];
+                      
+                      const labels = deflData.map(d => String(d.DMI));
+                      const datasets = allGrouped.map(({ key, color }) => ({
+                        data: deflData.map((d, i) => {
+                          const val = d[key];
+                          if (val !== undefined && val !== null && val !== '') return Number(val);
+                          const prev = i > 0 ? deflData[i-1][key] : null;
+                          const next = i < deflData.length - 1 ? deflData[i+1][key] : null;
+                          if (prev && next) return (Number(prev) + Number(next)) / 2;
+                          if (prev) return Number(prev);
+                          if (next) return Number(next);
+                          return 0;
+                        }),
+                        color: () => color,
+                        strokeWidth: 2,
+                      }));
+                      
+                      const getAvgCard = (key: string, idx: number, palette: string[]) => {
+                        const values = deflData.map(d => Number(d[key]) || 0).filter(v => v > 0);
+                        const avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+                        return { label: formatDeflKey(key), color: palette[idx % palette.length], avg };
+                      };
+                      
+                      return (
+                        <>
+                          <Text style={styles.chartSubtitle}>
+                            {allKeys.length} surveys · {deflData.length} DMI points
+                          </Text>
+                          
+                          <View style={styles.legendContainer}>
+                            {allGrouped.map(({ key, color }) => (
+                              <View key={key} style={styles.legendItem}>
+                                <View style={[styles.legendDot, { backgroundColor: color }]} />
+                                <Text style={[styles.legendText, { color: theme.textSecondary }]}>{formatDeflKey(key)}</Text>
+                              </View>
+                            ))}
+                          </View>
+                          
+                          <View style={styles.axisContainer}>
+                            <View style={styles.yAxisColumn}>
+                              <Text style={styles.yAxisLabel}>Deflection (Mils)</Text>
+                            </View>
+                            <View style={styles.chartAndXAxis}>
+                              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                                <LineChart
+                                  data={{
+                                    labels: labels.length > 10
+                                      ? labels.filter((_, i) => i % Math.ceil(labels.length / 10) === 0)
+                                      : labels,
+                                    datasets: datasets.length > 0 ? datasets : [{ data: [0] }],
+                                  }}
+                                  width={Math.max(screenWidth, labels.length * 30)}
+                                  height={280}
+                                  yAxisLabel=""
+                                  yAxisSuffix=""
+                                  fromZero
+                                  withShadow={false}
+                                  withInnerLines={true}
+                                  chartConfig={{
+                                    backgroundColor: '#ffffff',
+                                    backgroundGradientFrom: '#ffffff',
+                                    backgroundGradientTo: '#ffffff',
+                                    decimalPlaces: 1,
+                                    color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`,
+                                    labelColor: () => '#6b7280',
+                                    fillShadowGradientOpacity: 0,
+                                    propsForBackgroundLines: {
+                                      strokeDasharray: '3 3',
+                                      stroke: '#e5e7eb',
+                                    },
+                                    propsForDots: { r: '3' },
+                                  }}
+                                  bezier
+                                  style={styles.chartStyle}
+                                />
+                              </ScrollView>
+                              <View style={styles.xAxisRow}>
+                                <Text style={styles.xAxisLabel}>DMI (ft)</Text>
+                              </View>
+                            </View>
+                          </View>
+                          
+                          {/* Summer Seasons */}
+                          {summerKeys.length > 0 && (
+                            <View style={{ marginTop: 12 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF6B35' }} />
+                                <Text style={{ fontWeight: '600', fontSize: 13, color: theme.text }}>Summer Seasons</Text>
+                              </View>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                {summerKeys.map((key, i) => {
+                                  const { label, color, avg } = getAvgCard(key, i, SUMMER_COLORS);
+                                  return (
+                                    <View key={key} style={{ backgroundColor: '#FFF5F0', borderWidth: 1, borderColor: '#FFD0B5', borderRadius: 8, padding: 10, minWidth: 80 }}>
+                                      <Text style={{ fontSize: 11, fontWeight: '600', color }}>{label}</Text>
+                                      <Text style={{ fontSize: 11, color: '#6b7280' }}>(Avg)</Text>
+                                      <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827', marginTop: 2 }}>{avg.toFixed(2)}</Text>
+                                    </View>
+                                  );
+                                })}
+                              </View>
+                            </View>
+                          )}
+                          
+                          {/* Winter Seasons */}
+                          {winterKeys.length > 0 && (
+                            <View style={{ marginTop: 12 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#1E88E5' }} />
+                                <Text style={{ fontWeight: '600', fontSize: 13, color: theme.text }}>Winter Seasons</Text>
+                              </View>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                {winterKeys.map((key, i) => {
+                                  const { label, color, avg } = getAvgCard(key, i, WINTER_COLORS);
+                                  return (
+                                    <View key={key} style={{ backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 8, padding: 10, minWidth: 80 }}>
+                                      <Text style={{ fontSize: 11, fontWeight: '600', color }}>{label}</Text>
+                                      <Text style={{ fontSize: 11, color: '#6b7280' }}>(Avg)</Text>
+                                      <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827', marginTop: 2 }}>{avg.toFixed(2)}</Text>
+                                    </View>
+                                  );
+                                })}
+                              </View>
+                            </View>
+                          )}
+                          
+                          {/* Other Data */}
+                          {otherKeys.length > 0 && (
+                            <View style={{ marginTop: 12 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#757575' }} />
+                                <Text style={{ fontWeight: '600', fontSize: 13, color: theme.text }}>Other Data</Text>
+                              </View>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                {otherKeys.map((key, i) => {
+                                  const { label, color, avg } = getAvgCard(key, i, OTHER_COLORS);
+                                  return (
+                                    <View key={key} style={{ backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, padding: 10, minWidth: 80 }}>
+                                      <Text style={{ fontSize: 11, fontWeight: '600', color }}>{label}</Text>
+                                      <Text style={{ fontSize: 11, color: '#6b7280' }}>(Avg)</Text>
+                                      <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827', marginTop: 2 }}>{avg.toFixed(2)}</Text>
+                                    </View>
+                                  );
+                                })}
+                              </View>
+                            </View>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </View>
+                )}
+
                 {/* LTE by Crack Spacing - Bar Chart */}
                 {surveyData?.LTE && surveyData.LTE.some(d => isNumberLike(d.S) || isNumberLike(d.M) || isNumberLike(d.L)) && (
                   <View style={styles.chartSection}>
@@ -468,9 +680,9 @@ export default function SpecialSectionDetailScreen() {
                       {surveyData!.LTE!.map((row, idx) => (
                         <View key={idx} style={styles.tableRow}>
                           <Text style={styles.tableCell}>{row.Year}</Text>
-                          <Text style={[styles.tableCell, { color: '#4CAF50', fontWeight: '600' }]}>{typeof row.S === 'number' ? row.S : '-'}</Text>
-                          <Text style={[styles.tableCell, { color: '#FF9800', fontWeight: '600' }]}>{typeof row.M === 'number' ? row.M : '-'}</Text>
-                          <Text style={[styles.tableCell, { color: '#E53935', fontWeight: '600' }]}>{typeof row.L === 'number' ? row.L : '-'}</Text>
+                          <Text style={[styles.tableCell, { color: '#4CAF50', fontWeight: '600' }]}>{typeof row.S === 'number' ? row.S.toFixed(2) : '-'}</Text>
+                          <Text style={[styles.tableCell, { color: '#FF9800', fontWeight: '600' }]}>{typeof row.M === 'number' ? row.M.toFixed(2) : '-'}</Text>
+                          <Text style={[styles.tableCell, { color: '#E53935', fontWeight: '600' }]}>{typeof row.L === 'number' ? row.L.toFixed(2) : '-'}</Text>
                         </View>
                       ))}
                     </View>
@@ -525,131 +737,11 @@ export default function SpecialSectionDetailScreen() {
                       {surveyData!.LTE!.map((row, idx) => (
                         <View key={idx} style={styles.tableRow}>
                           <Text style={styles.tableCell}>{row.Year}</Text>
-                          <Text style={[styles.tableCell, { color: '#1565C0', fontWeight: '600' }]}>{typeof row.Winter === 'number' ? row.Winter : '-'}</Text>
-                          <Text style={[styles.tableCell, { color: '#FF3D00', fontWeight: '600' }]}>{typeof row.Summer === 'number' ? row.Summer : '-'}</Text>
+                          <Text style={[styles.tableCell, { color: '#1565C0', fontWeight: '600' }]}>{typeof row.Winter === 'number' ? row.Winter.toFixed(2) : '-'}</Text>
+                          <Text style={[styles.tableCell, { color: '#FF3D00', fontWeight: '600' }]}>{typeof row.Summer === 'number' ? row.Summer.toFixed(2) : '-'}</Text>
                         </View>
                       ))}
                     </View>
-                  </View>
-                )}
-
-                {/* Deflection Data - Line Chart */}
-                {surveyData?.Deflection && surveyData.Deflection.length > 0 && (
-                  <View style={styles.chartSection}>
-                    <Text style={styles.chartTitle}>Deflection Data</Text>
-                    
-                    {(() => {
-                      const deflData = surveyData!.Deflection!;
-                      
-                      // Get ALL unique keys from ALL data points
-                      const allKeys = Array.from(new Set(
-                        deflData.flatMap((item: any) => Object.keys(item))
-                      )).filter(k => k !== 'DMI');
-                      
-                      // Use all data points, starting from DMI 0
-                      const labels = deflData.map(d => String(d.DMI));
-                      
-                      // Extended color palette for all seasons
-                      const colors = [
-                        '#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#8b5cf6', '#ec4899',
-                        '#06b6d4', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#a855f7'
-                      ];
-                      
-                      // Create datasets - handle sparse data with interpolation
-                      const datasets = allKeys.map((key, idx) => ({
-                        data: deflData.map((d, i) => {
-                          const val = d[key];
-                          if (val !== undefined && val !== null && val !== '') {
-                            return Number(val);
-                          }
-                          // For missing values, try to interpolate from neighbors
-                          const prev = i > 0 ? deflData[i-1][key] : null;
-                          const next = i < deflData.length - 1 ? deflData[i+1][key] : null;
-                          if (prev && next) return (Number(prev) + Number(next)) / 2;
-                          if (prev) return Number(prev);
-                          if (next) return Number(next);
-                          return 0;
-                        }),
-                        color: () => colors[idx % colors.length],
-                        strokeWidth: 2,
-                      }));
-                      
-                      return (
-                        <>
-                          <Text style={styles.chartSubtitle}>
-                            {deflData.length} measurement points along DMI (ft)
-                          </Text>
-                          
-                          <View style={styles.legendContainer}>
-                            {allKeys.map((key, idx) => (
-                              <View key={key} style={styles.legendItem}>
-                                <View style={[styles.legendDot, { backgroundColor: colors[idx % colors.length] }]} />
-                                <Text style={styles.legendText}>{key.replace('_', ' ')}</Text>
-                              </View>
-                            ))}
-                          </View>
-                          
-                          <View style={styles.axisContainer}>
-                            <View style={styles.yAxisColumn}>
-                              <Text style={styles.yAxisLabel}>Deflection (Mils)</Text>
-                            </View>
-                            <View style={styles.chartAndXAxis}>
-                              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                                <LineChart
-                                  data={{
-                                    labels: labels.length > 10 
-                                      ? labels.filter((_, i) => i % Math.ceil(labels.length / 10) === 0)
-                                      : labels,
-                                    datasets: datasets.length > 0 ? datasets : [{ data: [0] }],
-                                  }}
-                                  width={Math.max(screenWidth, labels.length * 30)}
-                                  height={280}
-                                  yAxisLabel=""
-                                  yAxisSuffix=""
-                                  fromZero
-                                  chartConfig={{
-                                    backgroundColor: '#f9fafb',
-                                    backgroundGradientFrom: '#f9fafb',
-                                    backgroundGradientTo: '#f9fafb',
-                                    decimalPlaces: 1,
-                                    color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`,
-                                    labelColor: () => '#6b7280',
-                                    propsForBackgroundLines: {
-                                      strokeDasharray: '3 3',
-                                      stroke: '#e5e7eb',
-                                    },
-                                    propsForDots: {
-                                      r: '3',
-                                    },
-                                  }}
-                                  bezier
-                                  style={styles.chartStyle}
-                                />
-                              </ScrollView>
-                              <View style={styles.xAxisRow}>
-                                <Text style={styles.xAxisLabel}>DMI (ft)</Text>
-                              </View>
-                            </View>
-                          </View>
-                          
-                          {/* Summary stats */}
-                          <View style={styles.deflectionSummary}>
-                            {allKeys.map((key, idx) => {
-                              const values = deflData.map(d => Number(d[key]) || 0).filter(v => v > 0);
-                              const avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-                              return (
-                                <View key={idx} style={styles.deflectionItem}>
-                                  <Text style={[styles.deflectionLabel, { color: colors[idx % colors.length] }]}>{key.replace('_', ' ')}</Text>
-                                  <Text style={styles.deflectionValue}>
-                                    Avg: {avg.toFixed(2)}
-                                  </Text>
-                                </View>
-                              );
-                            })}
-                          </View>
-                        </>
-                      );
-                    })()}
                   </View>
                 )}
 
@@ -664,7 +756,7 @@ export default function SpecialSectionDetailScreen() {
                           <Text style={styles.imageGroupDate}>{formatDate(date)}</Text>
                           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScrollView}>
                             {images.map((imagePath, idx) => {
-                              const fullUrl = `${PROXY_URL}${imagePath}`;
+                              const fullUrl = imagePath.startsWith('http') ? imagePath : `${PROXY_URL}${imagePath}`;
                               const flatIndex = allImages.indexOf(fullUrl);
                               return (
                                 <TouchableOpacity
