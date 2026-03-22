@@ -249,8 +249,7 @@ const InfoDisplay: React.FC<InfoDisplayProps> = ({
         </h4>
         <PavementVisualization
           layers={pavement.layers}
-          pavementTypes={pavement.pavementTypes}
-          pavementThickness={pavement.pavementThickness}
+          pavementGroups={pavement.pavementGroups}
           showPavementThickness={pavement.showPavementThickness}
         />
       </div>

@@ -2,149 +2,186 @@
 
 import React from "react";
 import { PavementLayer } from "./types";
+import { PavementGroup } from "./PavementControls";
 import { SCALE } from "./config";
+
+const SURFACE_LABEL_HEIGHT = 20; // px — surface texture is just a text label row
+const TEMP = 10;
 
 interface Props {
   layers: PavementLayer[];
-  pavementTypes: { value: number; label: string }[];
-  pavementThickness: number;
+  pavementGroups: PavementGroup[];
   showPavementThickness?: boolean;
 }
 
 export default function PavementVisualization({
   layers,
-  pavementTypes,
-  pavementThickness,
+  pavementGroups,
   showPavementThickness = true
 }: Props) {
 
-  /* ============================
-     Helpers
-  ============================ */
-
-  function getLayerThickness(layer: PavementLayer) {
-    return layer.subLayers
-      .filter(sub => sub.types.length > 0)
-      .reduce((sum, sub) => sum + sub.thickness, 0);
+  interface VisRow {
+    id: string;
+    kind: "surface-label" | "slab" | "flat";
+    label?: string;        // surface-label: texture names
+    leftLabel?: string;    // slab/flat: type name
+    thicknessLabel?: string;
+    heightPx: number;
+    color?: string;
+    groupId?: string;      // for right panel grouping
   }
 
-  const totalLayerThickness = layers.reduce(
-    (sum, layer) => sum + getLayerThickness(layer),
-    0
-  );
+  const visRows: VisRow[] = [];
 
-  // IMPORTANT: container height is NOT sum,
-  // it is the max of pavement vs structural layers
-  const containerHeightPx =
-    Math.max(pavementThickness, totalLayerThickness) * SCALE;
+  pavementGroups.forEach((group) => {
+    // Surface texture — label row only, no color, no thickness
+    const surfLabel = group.surfaceTypes.map(t => t.label).join(" + ") || "—";
+    visRows.push({
+      id:       `${group.id}-surface`,
+      kind:     "surface-label",
+      label:    surfLabel,
+      heightPx: SURFACE_LABEL_HEIGHT,
+      groupId:  group.id
+    });
 
-  const pavementHeightPx = pavementThickness * SCALE;
+    // Slab rows — colored block, centered text + thickness
+    group.slabRows.forEach((slab, si) => {
+      if (slab.types.length === 0) return;
+      const slabH = slab.actualThickness ?? TEMP;
+      visRows.push({
+        id:             `${group.id}-slab-${slab.id}`,
+        kind:           "slab",
+        leftLabel:      slab.types.map(t => t.label).join(" + "),
+        thicknessLabel: slab.showThickness ? `${slab.actualThickness} in.` : "? in.",
+        heightPx:       slabH * SCALE,
+        color:          "#1da1f2",
+        groupId:        group.id
+      });
+    });
+  });
+
+  // Flat layers (base / subbase / subgrade)
+  layers
+    .filter(l => ["base", "subbase", "subgrade"].includes(l.id))
+    .forEach(layer => {
+      layer.subLayers
+        .filter(sub => sub.types.length > 0)
+        .forEach(sub => {
+          visRows.push({
+            id:             `flat-${sub.id}`,
+            kind:           "flat",
+            leftLabel:      sub.types.map(t => t.label).join(" + "),
+            thicknessLabel: sub.showThickness ? `${sub.actualThickness} in.` : "? in.",
+            heightPx:       sub.thickness * SCALE,
+            color:          layer.color
+          });
+        });
+    });
+
+  const totalCenterPx = visRows.reduce((s, r) => s + r.heightPx, 0);
+  const containerPx   = Math.max(totalCenterPx, 40);
+
+  // RIGHT blocks — one per pave group (slab rows only, no surface)
+  interface RightBlock {
+    label: string;
+    thicknessLabel: string;
+    heightPx: number;
+  }
+  const rightBlocks: RightBlock[] = [];
+
+  pavementGroups.forEach(group => {
+    const groupRows = visRows.filter(r => r.groupId === group.id);
+    const h = groupRows.reduce((s, r) => s + r.heightPx, 0);
+    if (h === 0) return;
+
+    const slabTotal = group.slabRows
+      .filter(s => s.types.length > 0)
+      .reduce((sum, s) => sum + (s.actualThickness ?? 0), 0);
+    const allSlabsKnown = group.slabRows
+      .filter(s => s.types.length > 0)
+      .every(s => s.showThickness);
+
+    rightBlocks.push({
+      label:          group.pavType ? `${group.pavType.label} Slab` : "Slab",
+      thicknessLabel: allSlabsKnown && slabTotal > 0 ? `${slabTotal} in.` : "? in.",
+      heightPx:       h
+    });
+  });
+
+  layers
+    .filter(l => ["base", "subbase", "subgrade"].includes(l.id))
+    .forEach(layer => {
+      const h = layer.subLayers
+        .filter(sub => sub.types.length > 0)
+        .reduce((s, sub) => s + sub.thickness * SCALE, 0);
+      if (h === 0) return;
+      const allKnown = layer.subLayers.filter(sub => sub.types.length > 0).every(s => s.showThickness);
+      const total    = layer.subLayers.filter(sub => sub.types.length > 0).reduce((s, sub) => s + (sub.actualThickness ?? 0), 0);
+      rightBlocks.push({
+        label:          layer.name,
+        thicknessLabel: allKnown && total > 0 ? `${total} in.` : "? in.",
+        heightPx:       h
+      });
+    });
 
   return (
     <div
-      className="flex border rounded-md overflow-hidden"
-      style={{ height: containerHeightPx }}
+      className="flex border rounded-md overflow-hidden text-xs"
+      style={{ minHeight: containerPx }}
     >
 
-      {/* ============================
-         LEFT: Pavement Type (label only)
-      ============================ */}
-      <div className="w-48 border-r bg-gray-50 flex justify-end">
-        <div
-          style={{ height: pavementHeightPx }}
-          className="flex items-center gap-2 px-2 border-b"
-        >
-          <div className="flex flex-col text-right">
-            <span className="text-[11px] text-gray-500 uppercase tracking-wide">
-              Pavement Type
-            </span>
+      {/* ---- CENTER ---- */}
+      <div className="flex-1 relative flex flex-col">
+        <div className="relative z-10 flex flex-col">
+          {visRows.map(row => {
 
-            <span className="text-sm font-bold text-gray-700 leading-tight">
-              {pavementTypes.map(p => p.label).join(" + ")}
-            </span>
+            // Surface texture — plain label row, no background color
+            if (row.kind === "surface-label") {
+              return (
+                <div
+                  key={row.id}
+                  style={{ height: row.heightPx, lineHeight: `${row.heightPx}px` }}
+                  className="px-3 text-[11px] text-gray-600 font-medium bg-gray-50 border-t border-gray-200"
+                >
+                  {row.label}
+                </div>
+              );
+            }
 
-            {/* <span className="text-[11px] text-gray-600">
-              {showPavementThickness ? `${pavementThickness} in.` : '? in.'}
-            </span> */}
-          </div>
-
-          {/* <div className="h-full w-3 border-l-2 border-t-2 border-b-2 border-gray-700" /> */}
-        </div>
-      </div>
-
-      {/* ============================
-         CENTER: Pavement + Layers
-      ============================ */}
-      <div className="w-64 relative">
-
-        {/* ---- Pavement layer (gray, independent, behind) ---- */}
-        <div
-          className="absolute inset-x-0 top-0 bg-gray-300"
-          style={{
-            height: pavementHeightPx,
-            zIndex: 0
-          }}
-        />
-
-        {/* ---- Structural layers (on top) ---- */}
-        <div className="relative z-10">
-          {layers.map(layer => (
-            <div key={layer.id}>
-              {layer.subLayers
-                .filter(sub => sub.types.length > 0)
-                .map(sub => (
-                  <div
-                    key={sub.id}
-                    style={{
-                      height: sub.thickness * SCALE,
-                      background: sub.color || layer.color
-                    }}
-                    className="flex flex-col items-center justify-center text-xs font-semibold border-t"
-                  >
-                    <div className="text-[10px]">
-                      {sub.types.map(t => t.label).join(" + ")}
-                    </div>
-
-                    {sub.showThickness ? (
-                      <div>{sub.actualThickness} in.</div>
-                    ) : (
-                      <div className="text-gray-400">? in.</div>
-                    )}
-                  </div>
-                ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ============================
-         RIGHT: Structural summaries ONLY
-      ============================ */}
-      <div className="w-40 border-l bg-gray-50">
-        {layers.map(layer => {
-          const h = getLayerThickness(layer);
-          if (h === 0) return null;
-
-          const allKnown = layer.subLayers.every(s => s.showThickness);
-
-          return (
-            <div
-              key={layer.id}
-              style={{ height: h * SCALE }}
-              className="flex items-center gap-2 border-b px-2"
-            >
-              <div className="h-full w-3 border-r-2 border-t-2 border-b-2 border-gray-700" />
-
-              <div className="flex flex-col leading-tight">
-                <span className="text-sm font-bold">{layer.name}</span>
-                <span className="text-xs text-gray-600">
-                  {allKnown ? `${h} in.` : '? in.'}
+            // Slab / flat — colored block, type centered, thickness on right
+            return (
+              <div
+                key={row.id}
+                style={{ height: row.heightPx, background: row.color }}
+                className="flex items-center justify-between px-3 border-t border-white/20 font-semibold text-white"
+              >
+                <span className="truncate">{row.leftLabel}</span>
+                <span className="text-[10px] ml-2 shrink-0 opacity-90">
+                  {row.thicknessLabel}
                 </span>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
+
+      {/* ---- RIGHT: pav Slab / layer name + thickness ---- */}
+      <div className="w-36 border-l bg-gray-50 flex flex-col">
+        {rightBlocks.map((block, i) => (
+          <div
+            key={i}
+            style={{ height: block.heightPx }}
+            className="flex items-center gap-2 border-b px-2 shrink-0"
+          >
+            <div className="h-full w-3 border-r-2 border-t-2 border-b-2 border-gray-400 shrink-0" />
+            <div className="flex flex-col leading-tight">
+              <span className="font-bold text-[11px] text-gray-700">{block.label}</span>
+              <span className="text-gray-500 text-[10px]">{block.thicknessLabel}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
     </div>
   );
 }

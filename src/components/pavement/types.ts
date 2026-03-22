@@ -7,6 +7,7 @@ export interface SelectOption {
 
 export interface SubLayer {
   id: string;
+  intId?:         number | null;
   value: number;
   name: string;
   thickness: number;          // Fallback thickness for drawing ONLY
