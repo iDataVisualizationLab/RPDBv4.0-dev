@@ -101,31 +101,34 @@ function buildPavementPayload(pavementGroups: PavementGroup[]) {
   pavementGroups.forEach((group, gi) => {
     if (!group.pavType) return;
 
-    // Pavement type row — NO fltThickness (thickness is on slabs)
+    const isNewGroup = !group.sectionDataPavementTypeId;
+
     PavementTypes.push({
+      intId:             group.sectionDataPavementTypeId ?? null, // ← ADD THIS
       intPavementTypeId: group.pavType.value,
       intOrder:          gi + 1,
       fltThickness:      null
     });
 
-    // Surface textures — linked via intPavementTypeId
     group.surfaceTypes.forEach(st => {
       SurfaceTextures.push({
         intPavementTypeId:            group.pavType!.value,
-        intSectionDataPavementTypeId: group.sectionDataPavementTypeId,
-        intSurfaceTextureId:          st.value
+        intSectionDataPavementTypeId: group.sectionDataPavementTypeId ?? null,
+        intSurfaceTextureId:          st.value,
+        strRemark:                    null
       });
     });
 
-    // Slabs — thickness lives here
     group.slabRows.forEach((slab, si) => {
       slab.types.forEach(t => {
         Slabs.push({
+          intId:                        slab.intId ?? null,
           intPavementTypeId:            group.pavType!.value,
-          intSectionDataPavementTypeId: group.sectionDataPavementTypeId,
+          intSectionDataPavementTypeId: group.sectionDataPavementTypeId ?? null,
           intSlabId:                    t.value,
           intOrder:                     si + 1,
-          fltThickness:                 slab.actualThickness ?? null
+          fltThickness:                 slab.actualThickness ?? null,
+          strRemark:                    null
         });
       });
     });
