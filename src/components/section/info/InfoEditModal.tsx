@@ -466,28 +466,30 @@ const InfoEditModal: React.FC<InfoEditModalProps> = ({
           ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+<div className="flex-1 overflow-y-auto px-5 py-4">
           {activeTab !== 'pavement' && renderFormSections(activeTab)}
 
           {activeTab === 'pavement' && (
-            <div className="flex gap-6">
-              {/* ── Visualization now uses pavementGroups ── */}
-              <PavementVisualization
-                layers={layers}
-                pavementGroups={pavementGroups}
-                showPavementThickness={true}
-              />
-              {/* ── Controls now uses pavementGroups ── */}
-              <PavementControls
-                layers={layers}
-                setLayers={setLayers}
-                pavementGroups={pavementGroups}
-                setPavementGroups={setPavementGroups}
-                pavementTypes={pavementTypes}
-                setPavementTypes={setPavementTypes}
-                pavementThickness={pavementThickness}
-                setPavementThickness={setPavementThickness}
-              />
+            <div className="flex gap-6 items-start">
+              <div className="w-1/2 sticky top-0">
+                <PavementVisualization
+                  layers={layers}
+                  pavementGroups={pavementGroups}
+                  showPavementThickness={true}
+                />
+              </div>
+              <div className="w-1/2">
+                <PavementControls
+                  layers={layers}
+                  setLayers={setLayers}
+                  pavementGroups={pavementGroups}
+                  setPavementGroups={setPavementGroups}
+                  pavementTypes={pavementTypes}
+                  setPavementTypes={setPavementTypes}
+                  pavementThickness={pavementThickness}
+                  setPavementThickness={setPavementThickness}
+                />
+              </div>
             </div>
           )}
         </div>
