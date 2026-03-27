@@ -427,3 +427,81 @@ export async function getHeatmapSegments(
 
   return handleResponse<HeatmapSegmentRow[]>(res);
 }
+
+/* ============================================================
+   PMIS – Pre-computed Segment Data (with categories, colors, extents)
+============================================================ */
+
+export interface PrecomputedSegmentRow extends HeatmapSegmentRow {
+  ABS_BEGIN: number;
+  ABS_END: number;
+
+  CONDITION_CATEGORY: string;
+  DISTRESS_CATEGORY: string;
+  RIDE_CATEGORY: string;
+  AADT_BUCKET: number;
+  COST_BUCKET: number;
+
+  CONDITION_COLOR: string;
+  DISTRESS_COLOR: string;
+  RIDE_COLOR: string;
+  AADT_COLOR: string;
+  COST_COLOR: string;
+
+  HWY_MIN_BEGIN: number;
+  HWY_MAX_END: number;
+  HWY_MIN_YEAR: number;
+  HWY_MAX_YEAR: number;
+  HWY_SEGMENT_COUNT: number;
+}
+
+export interface PrecomputedGapRow {
+  TX_SIGNED_HIGHWAY_RDBD_ID: string;
+  COUNTY: string;
+  RESPONSIBLE_DISTRICT: string;
+  gap_start: number;
+  gap_end: number;
+  gap_size_miles: number;
+}
+
+export async function getPrecomputedSegments(
+  resourceId: number,
+  viewType: "county" | "district",
+  pairs: { highway: string; location: string }[]
+): Promise<PrecomputedSegmentRow[]> {
+  const params = new URLSearchParams({
+    resource_id: String(resourceId),
+  });
+
+  const res = await authFetch(
+    `${API_BASE}/db/pmis/precomputed-segments?${params.toString()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ viewType, pairs }),
+    }
+  );
+
+  return handleResponse<PrecomputedSegmentRow[]>(res);
+}
+
+export async function getPrecomputedGaps(
+  resourceId: number,
+  viewType: "county" | "district",
+  pairs: { highway: string; location: string }[]
+): Promise<PrecomputedGapRow[]> {
+  const params = new URLSearchParams({
+    resource_id: String(resourceId),
+  });
+
+  const res = await authFetch(
+    `${API_BASE}/db/pmis/precomputed-gaps?${params.toString()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ viewType, pairs }),
+    }
+  );
+
+  return handleResponse<PrecomputedGapRow[]>(res);
+}

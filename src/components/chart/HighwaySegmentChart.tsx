@@ -183,12 +183,14 @@ const formatAADT = (v: number) => new Intl.NumberFormat("en-US").format(v)
 
 // ---------- geometry helpers ----------
 function getAbsBegin(f: PMISFeature): number {
+  if (f.properties.ABS_BEGIN != null) return Number(f.properties.ABS_BEGIN)
   const bm = cleanAndRound(f.properties.TX_BEG_REF_MARKER_NBR)
   const bd = cleanAndRound(f.properties.TX_BEG_REF_MRKR_DISP)
   return bm + bd
 }
 
 function getAbsEnd(f: PMISFeature): number {
+  if (f.properties.ABS_END != null) return Number(f.properties.ABS_END)
   const len = cleanAndRound(f.properties.TX_LENGTH)
   return getAbsBegin(f) + len
 }
@@ -961,21 +963,37 @@ const HighwaySegmentChart: React.FC<HighwaySegmentChartProps> = ({
         // Note: Using the interface property TX_END_REF_MARKER_DISP.
         const commonInfo = `TX_BEG_REF_MARKER_NBR: ${f.properties.TX_BEG_REF_MARKER_NBR}<br>TX_BEG_REF_MRKR_DISP: ${f.properties.TX_BEG_REF_MRKR_DISP}<br>TX_END_REF_MARKER_NBR: ${f.properties.TX_END_REF_MARKER_NBR}<br>TX_END_REF_MARKER_DISP: ${f.properties.TX_END_REF_MARKER_DISP}${isOverlapping ? "<br><b>Overlapping segment</b>" : ""}`
 
+        // Use pre-computed color/category if available from the view
+        const precomputedColorMap: Record<string, string | undefined> = {
+          TX_CONDITION_SCORE: f.properties.CONDITION_COLOR,
+          TX_DISTRESS_SCORE: f.properties.DISTRESS_COLOR,
+          TX_RIDE_SCORE: f.properties.RIDE_COLOR,
+          TX_AADT_CURRENT: f.properties.AADT_COLOR,
+          TX_MAINTENANCE_COST_AMT: f.properties.COST_COLOR,
+        }
+        const precomputedCategoryMap: Record<string, string | undefined> = {
+          TX_CONDITION_SCORE: f.properties.CONDITION_CATEGORY,
+          TX_DISTRESS_SCORE: f.properties.DISTRESS_CATEGORY,
+          TX_RIDE_SCORE: f.properties.RIDE_CATEGORY,
+        }
+        const preColor = precomputedColorMap[selectedScore.value]
+        const preCat = precomputedCategoryMap[selectedScore.value]
+
         if (selectedScore.value === "TX_AADT_CURRENT") {
-          const idx = getDiscreteCategory(selectedScore.value, s.score)
-          color = getDiscreteColor(idx, selectedScore.value)
+          const idx = f.properties.AADT_BUCKET != null ? Number(f.properties.AADT_BUCKET) - 1 : getDiscreteCategory(selectedScore.value, s.score)
+          color = preColor || getDiscreteColor(idx, selectedScore.value)
           tooltipHtml = `Year: ${yr}<br>${selectedScore.label}: ${formatAADT(
             score,
           )}<br>Category: ${idx + 1
             }<br>${commonInfo}`
         } else if (selectedScore.value === "TX_MAINTENANCE_COST_AMT") {
-          const idx = getDiscreteCategory(selectedScore.value, s.score)
-          color = getDiscreteColor(idx, selectedScore.value)
+          const idx = f.properties.COST_BUCKET != null ? Number(f.properties.COST_BUCKET) - 1 : getDiscreteCategory(selectedScore.value, s.score)
+          color = preColor || getDiscreteColor(idx, selectedScore.value)
           tooltipHtml = `Year: ${yr}<br>${selectedScore.label}: ${score
             }<br>Category: ${idx}<br>${commonInfo}`
         } else {
-          const category = getCategory(selectedScore.value, s.score)
-          color = getCategoryColor(category)
+          const category = preCat || getCategory(selectedScore.value, s.score)
+          color = preColor || getCategoryColor(category)
           tooltipHtml = `Year: ${yr}<br>${selectedScore.label}: ${score
             }<br>Category: ${category}<br>${commonInfo}`
         }

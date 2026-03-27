@@ -78,15 +78,17 @@ const DIVIDER_VERTICAL_COVERAGE = 0.9 // 90%
 const ZIGZAG_BAND_HEIGHT = 1 // in viewBox units
 const ZIGZAG_WIDTH_PCT = 25  // % of spacer width
 
-type Seg = { begin: number; end: number; score: number; year: number }
+type Seg = { begin: number; end: number; score: number; year: number; preColor?: string }
 type Gap = { start: number; end: number; size: number }
 
 function getAbsBegin(f: PMISFeature): number {
+  if (f.properties.ABS_BEGIN != null) return Number(f.properties.ABS_BEGIN)
   const bm = cleanAndRound(f.properties.TX_BEG_REF_MARKER_NBR)
   const bd = cleanAndRound(f.properties.TX_BEG_REF_MRKR_DISP)
   return bm + bd
 }
 function getAbsEnd(f: PMISFeature): number {
+  if (f.properties.ABS_END != null) return Number(f.properties.ABS_END)
   const len = cleanAndRound(f.properties.TX_LENGTH)
   return getAbsBegin(f) + len
 }
@@ -118,7 +120,16 @@ const MiniSegmentChart: React.FC<MiniSegmentChartProps> = ({
       const score = Number(rawScore)
       const year = Number(f.properties.EFF_YEAR) || 0
       if (!isFinite(begin) || !isFinite(end) || end <= begin) continue
-      segs.push({ begin, end, score, year })
+      // Grab pre-computed color if available
+      const preColorKey: Record<string, string> = {
+        TX_CONDITION_SCORE: "CONDITION_COLOR",
+        TX_DISTRESS_SCORE: "DISTRESS_COLOR",
+        TX_RIDE_SCORE: "RIDE_COLOR",
+        TX_AADT_CURRENT: "AADT_COLOR",
+        TX_MAINTENANCE_COST_AMT: "COST_COLOR",
+      }
+      const preColor = f.properties[preColorKey[metric]] as string | undefined
+      segs.push({ begin, end, score, year, preColor })
     }
 
     if (segs.length === 0) {
@@ -256,6 +267,16 @@ const MiniSegmentChart: React.FC<MiniSegmentChartProps> = ({
         })
         .attr("height", h)
         .attr("fill", d => {
+          // Use pre-computed color from the view if available
+          const preColorKey: Record<string, string> = {
+            TX_CONDITION_SCORE: "CONDITION_COLOR",
+            TX_DISTRESS_SCORE: "DISTRESS_COLOR",
+            TX_RIDE_SCORE: "RIDE_COLOR",
+            TX_AADT_CURRENT: "AADT_COLOR",
+            TX_MAINTENANCE_COST_AMT: "COST_COLOR",
+          }
+          if (d.preColor) return d.preColor
+
           const scoreType = fieldToScoreType[metric] || ""
           const scoreTypesWithInvalidData = ["condition", "distress", "ride"]
           const shouldCheckInvalid = scoreTypesWithInvalidData.includes(scoreType)

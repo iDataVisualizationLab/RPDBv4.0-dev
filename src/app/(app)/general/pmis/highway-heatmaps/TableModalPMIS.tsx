@@ -22,9 +22,13 @@ import { USE_PRECOMPUTED_RANKINGS } from "@/config"
 import {
   getHeatmapRankings,
   getHeatmapSegments,
+  getPrecomputedSegments,
+  getPrecomputedGaps,
   type HeatmapRankingsResponse,
   type HeatmapRankingItem,
   type HeatmapSegmentRow,
+  type PrecomputedSegmentRow,
+  type PrecomputedGapRow,
 } from "@/lib/api/database/pmis/pmis"
 
 
@@ -944,12 +948,12 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
             tasks: typeof batches,
             limit: number,
           ) => {
-            const results: Awaited<ReturnType<typeof getHeatmapSegments>>[] = []
+            const results: Awaited<ReturnType<typeof getPrecomputedSegments>>[] = []
             let idx = 0
             const runNext = async (): Promise<void> => {
               while (idx < tasks.length) {
                 const i = idx++
-                results[i] = await getHeatmapSegments(resourceId, viewType, tasks[i])
+                results[i] = await getPrecomputedSegments(resourceId, viewType, tasks[i])
               }
             }
             await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => runNext()))
