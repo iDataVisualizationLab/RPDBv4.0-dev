@@ -8,7 +8,7 @@ export default function AuditLogPage() {
 
   return (
     <main style={{
-      minHeight:  "100vh",
+    //   minHeight:  "100vh",
       background: "var(--theme-color)",
       padding:    "32px 24px",
     }}>
