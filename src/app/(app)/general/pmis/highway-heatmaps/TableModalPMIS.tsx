@@ -284,7 +284,7 @@ interface TableRowProps {
   }[]
   getScoreCategory: (scoreType: string, score: number) => string
   getCategoryColor: (category: string, scoreType: string) => string
-  segmentData: PMISFeature[]
+  segmentData?: PMISFeature[]
   rowIndex: number
   clickedMapKey: string | null
   rankingScore?: number | null
@@ -354,11 +354,7 @@ const TableRow: React.FC<TableRowProps> = React.memo(
                   {isActive && (
                     <div className="absolute inset-0 border-2 border-black rounded" style={{ zIndex: 10 }} />
                   )}
-                  {isLoadingData ? (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <FaSpinner className="animate-spin mx-auto" size={16} style={{ color: scoreData?.color || "rgb(200, 200, 200)" }} />
-                    </div>
-                  ) : hasData ? (
+                  {hasData && segmentData ? (
                     <DeferredChartCell
                       segmentData={segmentData}
                       metric={field}
@@ -367,6 +363,10 @@ const TableRow: React.FC<TableRowProps> = React.memo(
                       color={scoreData.color}
                       index={cellIndex}
                     />
+                  ) : hasData && !segmentData ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <FaSpinner className="animate-spin mx-auto" size={16} style={{ color: scoreData?.color || "rgb(200, 200, 200)" }} />
+                    </div>
                   ) : (
                     <div className="w-full h-full bg-gray-100 flex items-center justify-center text-xs text-gray-400">
                       No Data
@@ -441,7 +441,7 @@ const TableBodyComponent: React.FC<TableBodyProps> = React.memo(
               activeHeatMapData={activeHeatMapData}
               getScoreCategory={getScoreCategory}
               getCategoryColor={getCategoryColor}
-              segmentData={segmentDataByHighwayCounty.get(key) || []}
+              segmentData={segmentDataByHighwayCounty.get(key)}
               rowIndex={index}
               clickedMapKey={clickedMapKey}
               rankingScore={rankingScore}
@@ -927,7 +927,7 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
         setLoading(false)
         onDataProcessed?.(apiProcessed)
 
-        // Now fetch segment data for the visible rows in parallel batches
+        // Fetch segment data progressively — render each batch as it arrives
         if (response.items.length > 0) {
           setIsLoadingSegments(true)
           const pairs = response.items.map((item) => ({
@@ -935,68 +935,67 @@ const TableModalPMIS: React.FC<TableModalPMISProps> = ({
             location: item.location,
           }))
 
-          // Split pairs into batches and fetch with limited concurrency
-          const BATCH_SIZE = 4
+          // Split into small batches of 2 for faster first paint
+          const BATCH_SIZE = 2
           const MAX_CONCURRENT = 2
           const batches: typeof pairs[] = []
           for (let i = 0; i < pairs.length; i += BATCH_SIZE) {
             batches.push(pairs.slice(i, i + BATCH_SIZE))
           }
 
-          // Run batches with concurrency limit to avoid overwhelming the backend
-          const runWithConcurrency = async (
-            tasks: typeof batches,
-            limit: number,
-          ) => {
-            const results: Awaited<ReturnType<typeof getPrecomputedSegments>>[] = []
-            let idx = 0
-            const runNext = async (): Promise<void> => {
-              while (idx < tasks.length) {
-                const i = idx++
-                results[i] = await getPrecomputedSegments(resourceId, viewType, tasks[i])
-              }
-            }
-            await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => runNext()))
-            return results
-          }
+          // Shared accumulator (mutated, not in state) — only flush to state per batch
+          const segMap = new Map<string, PMISFeature[]>()
+          const bridgedMap = new Map<string, PMISFeature[]>()
+          let idx = 0
+          let completed = 0
 
-          runWithConcurrency(batches, MAX_CONCURRENT)
-            .then((batchResults) => {
+          const runNext = async (): Promise<void> => {
+            while (idx < batches.length) {
               if (cancelled) return
+              const i = idx++
+              try {
+                const rows = await getPrecomputedSegments(resourceId, viewType, batches[i])
+                if (cancelled) return
 
-              // Merge all batch results into a single map
-              const segMap = new Map<string, PMISFeature[]>()
-              for (const segmentRows of batchResults) {
-                for (const row of segmentRows) {
+                // Merge into accumulator
+                const touchedKeys = new Set<string>()
+                for (const row of rows) {
                   const key = `${row.TX_SIGNED_HIGHWAY_RDBD_ID}|${row.LOCATION_NAME}`
                   if (!segMap.has(key)) segMap.set(key, [])
                   segMap.get(key)!.push({ properties: row } as PMISFeature)
+                  touchedKeys.add(key)
                 }
-              }
-              setApiSegments(segMap)
-              onSegmentDataReady?.(segMap)
+                for (const key of touchedKeys) {
+                  bridgedMap.set(key, bridgeGapsForSegments(segMap.get(key)!))
+                }
 
-              // Bridge gaps for each group
-              const bridgedMap = new Map<string, PMISFeature[]>()
-              for (const [key, segs] of segMap) {
-                bridgedMap.set(key, bridgeGapsForSegments(segs))
+                // Flush to state — single update per batch
+                setApiSegments(new Map(segMap))
+                setApiSegmentsBridged(new Map(bridgedMap))
+              } catch (err) {
+                console.error("Failed to fetch segments batch", i, err)
               }
-              setApiSegmentsBridged(bridgedMap)
-              setIsLoadingSegments(false)
+              completed++
+              if (completed === batches.length) {
+                setIsLoadingSegments(false)
+                onSegmentDataReady?.(segMap)
+                pageCacheRef.current.set(pageKey, {
+                  rankingResponse: response,
+                  processedData: apiProcessed,
+                  segMap,
+                  bridgedMap,
+                })
+              }
+            }
+          }
 
-              // Store in cache
-              pageCacheRef.current.set(pageKey, {
-                rankingResponse: response,
-                processedData: apiProcessed,
-                segMap,
-                bridgedMap,
-              })
-            })
-            .catch((err) => {
-              if (cancelled) return
-              console.error("Failed to fetch heatmap segments:", err)
-              setIsLoadingSegments(false)
-            })
+          Promise.all(
+            Array.from({ length: Math.min(MAX_CONCURRENT, batches.length) }, () => runNext())
+          ).catch((err) => {
+            if (cancelled) return
+            console.error("Failed to fetch heatmap segments:", err)
+            setIsLoadingSegments(false)
+          })
         }
 
         setIsLoadingRankings(false)
