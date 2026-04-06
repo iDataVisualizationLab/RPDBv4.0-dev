@@ -703,7 +703,7 @@ export default function SectionDetailScreen() {
                 {/* Table Header */}
                 <View style={[styles.tableHeader, { borderRadius: 6, marginBottom: 2 }]}>
                   <Text style={[styles.tableCell, styles.tableHeaderText, { flex: 3 }]}>Name</Text>
-                  <Text style={[styles.tableCell, styles.tableHeaderText, { flex: 3 }]}>Constructed CSJ</Text>
+                  <Text style={[styles.tableCell, styles.tableHeaderText, { flex: 3 }]}>Construction CSJ</Text>
                   <Text style={[styles.tableCell, styles.tableHeaderText, { flex: 3 }]}>CSJs</Text>
                   <Text style={[styles.tableCell, styles.tableHeaderText, { flex: 2, textAlign: 'right' }]}>Download</Text>
                 </View>

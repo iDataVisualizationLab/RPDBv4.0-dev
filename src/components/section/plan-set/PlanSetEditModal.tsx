@@ -236,7 +236,7 @@ const PlanSetEditModal: React.FC<PlanSetEditModalProps> = ({
             <thead className="bg-gray-100">
               <tr>
                 <th className="text-left p-2">Name</th>
-                <th className="text-left p-2">Constructed CSJ</th>
+                <th className="text-left p-2">Construction CSJ</th>
                 <th className="text-left p-2">CSJs</th>
                 <th className="text-left p-2 w-32">Actions</th>
               </tr>
