@@ -159,16 +159,6 @@ export default function ForensicChatBot({ sectionRow }: Props) {
               </svg>
               <div>
                 <p className="text-sm font-semibold leading-tight">Forensic AI Assistant</p>
-                {sectionRow && (() => {
-                  const hw = sectionRow.Highway ?? sectionRow.Hwy ?? sectionRow.highway ?? null;
-                  const county = sectionRow.County ?? sectionRow.county ?? null;
-                  const parts = [hw, county].filter(Boolean).join(" — ");
-                  return parts ? (
-                    <p className="text-xs opacity-60 leading-tight truncate max-w-[200px]">
-                      Context: {parts}
-                    </p>
-                  ) : null;
-                })()}
               </div>
             </div>
             <button
@@ -252,7 +242,7 @@ export default function ForensicChatBot({ sectionRow }: Props) {
 
           {/* Powered by label */}
           <div className="shrink-0 text-center text-[10px] text-gray-400 pb-1.5">
-            Powered by Gemini 1.5 · RPDB Forensic Evaluations
+            Powered by Gemini · RPDB Forensic Evaluations
           </div>
         </div>
       )}

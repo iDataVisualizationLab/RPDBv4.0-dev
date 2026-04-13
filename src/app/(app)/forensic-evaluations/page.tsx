@@ -9,8 +9,14 @@ import { useSectionModal } from '@/context/SectionContext';
 
 function ForensicPageInner() {
   const { setLoading } = useGlobalLoading();
-  const { data } = useSectionModal();          // currently selected section data
+  const { data, setModalData } = useSectionModal();          // currently selected section data
   const [isLoaded, setIsLoaded] = useState(false);
+
+  // Clear any section selected on another page when landing here
+  useEffect(() => {
+    setModalData([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     setLoading(true);
