@@ -16,14 +16,14 @@ interface Props {
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
-const API_URL =
-  (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000") + "/api/chat";
+// Internal Next.js API route — Gemini-powered with full forensic knowledge base
+const API_URL = "/api/chat";
 
 const WELCOME: Message = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi! I'm your Forensic Evaluations assistant. Ask me anything about pavement distress, condition scores, deflection data, or any section currently on screen.",
+    "Hello! I'm your Forensic Evaluation Assistant. I can help you find information from previous evaluations, or suggest likely causes and preventive measures if you describe a pavement issue.",
 };
 
 // ── Helper ─────────────────────────────────────────────────────────────────────
@@ -252,7 +252,7 @@ export default function ForensicChatBot({ sectionRow }: Props) {
 
           {/* Powered by label */}
           <div className="shrink-0 text-center text-[10px] text-gray-400 pb-1.5">
-            Powered by Gemini · RPDB Forensic Evaluations
+            Powered by Gemini 1.5 · RPDB Forensic Evaluations
           </div>
         </div>
       )}
