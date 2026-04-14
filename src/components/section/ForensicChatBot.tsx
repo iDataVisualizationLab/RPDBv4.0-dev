@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { RAG_CHAT_URL } from "@/config";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -16,8 +17,8 @@ interface Props {
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
-// FastAPI backend RAG endpoint
-const API_URL = "https://txrpdb-backend.azurewebsites.net/rag/chat";
+// FastAPI backend RAG endpoint (local dev → localhost:8000, prod → Azure)
+const API_URL = RAG_CHAT_URL;
 
 const WELCOME: Message = {
   id: "welcome",
