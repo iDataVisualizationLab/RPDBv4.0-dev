@@ -16,8 +16,8 @@ interface Props {
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
-// Internal Next.js API route — Gemini-powered with full forensic knowledge base
-const API_URL = "/api/chat";
+// FastAPI backend RAG endpoint
+const API_URL = "https://txrpdb-backend.azurewebsites.net/rag/chat";
 
 const WELCOME: Message = {
   id: "welcome",

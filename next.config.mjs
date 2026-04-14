@@ -42,8 +42,6 @@ const nextConfig = {
   },
   // Enable Turbopack (Next.js 16 default). Remove custom webpack config for dev compatibility.
   turbopack: {},
-  // Keep pdf-parse as a server-side Node.js module (not bundled by Turbopack/webpack)
-  serverExternalPackages: ['pdf-parse'],
 
   async headers() {
     return [{
