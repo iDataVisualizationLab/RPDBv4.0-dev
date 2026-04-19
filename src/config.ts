@@ -8,6 +8,10 @@ export const routePublic = process.env.NEXT_PUBLIC_DEPLOYMENT === "PRODUCTION"
     : "";
 export const BASE_PATH = process.env.BASE_PATH || '';
 
+export const RAG_CHAT_URL = process.env.NEXT_PUBLIC_DEPLOYMENT === "PRODUCTION"
+    ? "https://txrpdb-backend.azurewebsites.net/rag/chat"
+    : "http://localhost:8000/rag/chat";
+
 export const USE_PRECOMPUTED_RANKINGS = true
 
 export function getFrontendBaseUrl() {

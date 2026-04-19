@@ -348,9 +348,9 @@ const LaneMiles = () => {
 
       setChartData(initialChartData)
       setChartLayout({
-        title: `Centerline Miles by Pavement Type (${selectedSummaryYear})`,
+        title: `Lane Miles by Pavement Type (${selectedSummaryYear})`,
         xaxis: { title: "Year" },
-        yaxis: { title: "Length (Centerline Miles)" },
+        yaxis: { title: "Length (Lane Miles)" },
         showlegend: true,
         barmode: "group",
         legend: {
@@ -406,7 +406,7 @@ const LaneMiles = () => {
     ])
     setChartLayout((prev: any) => ({
       ...prev,
-      title: `Centerline Miles by Pavement Type (${selectedSummaryYear})`,
+      title: `Lane Miles by Pavement Type (${selectedSummaryYear})`,
     }))
   }, [selectedSummaryYear, summary, isFiltered])
 
@@ -486,7 +486,7 @@ const LaneMiles = () => {
         makeTrace("JPCP"),
       ])
       setChartLayout({
-        title: `Centerline Miles by Year and ${selectedLevel.strName}`,
+        title: `Lane Miles by Year and ${selectedLevel.strName}`,
 
         uirevision: "lane-miles",
         xaxis: {
@@ -495,7 +495,7 @@ const LaneMiles = () => {
           automargin: true,
           tickfont: { size: 10 },
         },
-        yaxis: { title: "Length (Centerline Miles)" },
+        yaxis: { title: "Length (Lane Miles)" },
         barmode: "group",
         autosize: true,
         margin: { t: 130, r: 200, b: 160, l: 120 }, // Increased right margin for legend
@@ -857,10 +857,10 @@ const LaneMiles = () => {
                 </div>
                 <div className="absolute left-0 top-full mt-2 w-72 bg-white shadow-lg rounded-lg p-3 text-sm text-gray-700 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-gray-200">
                   <p className="mb-2">
-                    <strong>Centerline Miles Analysis Summary</strong>
+                    <strong>Lane Miles Analysis Summary</strong>
                   </p>
                   <p className="mb-2">
-                    This summary displays the total centerline miles across Texas, broken down by concrete pavement types:
+                    This summary displays the total lane miles across Texas, broken down by concrete pavement types:
                   </p>
                   <ul className="list-disc pl-5 mb-2">
                     <li>
@@ -880,7 +880,7 @@ const LaneMiles = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-0.5 md:gap-4 w-full max-w-full min-w-0">
               {/* Mobile and Desktop - same structure, different styling */}
               <div className="bg-gray-50 p-0.5 md:p-3 rounded min-w-0">
-                <div className="text-[10px] md:text-sm text-gray-500 leading-tight">Total Centerline Miles</div>
+                <div className="text-[10px] md:text-sm text-gray-500 leading-tight">Total Lane Miles</div>
                 <div className="text-xs md:text-xl font-bold mt-0.5 md:mt-1">
                   {isLoading ? (
                     <div className="h-4 md:h-6 w-16 md:w-24 bg-gray-200 animate-pulse rounded"></div>
@@ -926,7 +926,7 @@ const LaneMiles = () => {
               </div>
             </div>
             <div className="text-xs text-gray-500 mt-1 md:mt-2 hidden md:block">
-              This summary shows the total centerline miles across all years, broken down by pavement type. Values will
+              This summary shows the total lane miles across all years, broken down by pavement type. Values will
               update when filters are applied.
             </div>
           </div>

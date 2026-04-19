@@ -62,9 +62,10 @@ const SectionTable: React.FC<SectionTableProps> = ({
     }, [pathname, useSplitSearch]);
 
     const filteredData = data.filter(item => {
-        return item.index?.toString().includes(search) ||
-            item.strName?.toString().includes(search) ||
-            item.Highway?.toLowerCase().includes(search.toLowerCase());
+        const q = search.toLowerCase();
+        return item.index?.toString().includes(q) ||
+            item.strName?.toString().toLowerCase().includes(q) ||
+            item.Highway?.toLowerCase().includes(q);
     });
 
     const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});

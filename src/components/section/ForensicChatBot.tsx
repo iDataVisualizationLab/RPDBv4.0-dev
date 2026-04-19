@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { RAG_CHAT_URL } from "@/config";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -16,14 +17,14 @@ interface Props {
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
-const API_URL =
-  (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000") + "/api/chat";
+// FastAPI backend RAG endpoint (local dev → localhost:8000, prod → Azure)
+const API_URL = RAG_CHAT_URL;
 
 const WELCOME: Message = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi! I'm your Forensic Evaluations assistant. Ask me anything about pavement distress, condition scores, deflection data, or any section currently on screen.",
+    "Hello! I'm your Forensic Evaluation Assistant. I can help you find information from previous evaluations, or suggest likely causes and preventive measures if you describe a pavement issue.",
 };
 
 // ── Helper ─────────────────────────────────────────────────────────────────────
@@ -159,16 +160,6 @@ export default function ForensicChatBot({ sectionRow }: Props) {
               </svg>
               <div>
                 <p className="text-sm font-semibold leading-tight">Forensic AI Assistant</p>
-                {sectionRow && (() => {
-                  const hw = sectionRow.Highway ?? sectionRow.Hwy ?? sectionRow.highway ?? null;
-                  const county = sectionRow.County ?? sectionRow.county ?? null;
-                  const parts = [hw, county].filter(Boolean).join(" — ");
-                  return parts ? (
-                    <p className="text-xs opacity-60 leading-tight truncate max-w-[200px]">
-                      Context: {parts}
-                    </p>
-                  ) : null;
-                })()}
               </div>
             </div>
             <button
