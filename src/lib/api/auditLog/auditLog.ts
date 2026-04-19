@@ -5,90 +5,92 @@ import { API_BASE, authFetch } from "@/lib/api";
 // ============================================================
 
 export interface AuditLogEntry {
-  intId:            number;
-  dtmCreatedAt:     string;
-  strModule:        string;
-  strEntityType:    string;
-  intEntityId:      number | null;
-  strEntityId:      string | null;
-  intEntityId1:     number | null;
-  intEntityId2:     number | null;
-  strSubEntityKey:  string | null;
-  chrAction:        "C" | "U" | "D" | "X";
-  strFieldName:     string | null;
-  strDisplayText:   string | null;
-  strOldValue:      string | null;
-  strNewValue:      string | null;
-  uidTxId:          string;
-  strCreatedBy:     string | null;
+  intId: number;
+  dtmCreatedAt: string;
+  strModule: string;
+  strEntityType: string;
+  intEntityId: number | null;
+  strEntityId: string | null;
+  intEntityId1: number | null;
+  intEntityId2: number | null;
+  strSubEntityKey: string | null;
+  chrAction: "C" | "U" | "D" | "X";
+  strFieldName: string | null;
+  strDisplayText: string | null;
+  strOldValue: string | null;
+  strNewValue: string | null;
+  uidTxId: string;
+  strCreatedBy: string | null;
 }
 
 export interface AuditLogFilters {
-  strModule?:       string;
-  strEntityType?:   string;
-  intEntityId?:     number;
-  strEntityId?:     string;
+  strModule?: string;
+  strEntityType?: string;
+  intEntityId?: number;
+  strEntityId?: string;
   strSubEntityKey?: string;
-  chrAction?:       "C" | "U" | "D" | "X";
-  strFieldName?:    string;
-  strDisplayText?:  string;
-  strCreatedBy?:    string;
-  dtmFrom?:         string;
-  dtmTo?:           string;
+  chrAction?: "C" | "U" | "D" | "X";
+  strFieldName?: string;
+  strDisplayText?: string;
+  strCreatedBy?: string;
+  dtmFrom?: string;
+  dtmTo?: string;
 }
 
 export interface AuditLogParams extends AuditLogFilters {
-  page?:         number;
-  pageSize?:     number;
+  page?: number;
+  pageSize?: number;
   includeCount?: boolean;
 }
 
 // Flat response (original endpoint)
 export interface AuditLogResponse {
-  data:        AuditLogEntry[];
-  page:        number;
-  pageSize:    number;
-  totalRows:   number | null;
-  totalPages:  number | null;
+  data: AuditLogEntry[];
+  page: number;
+  pageSize: number;
+  totalRows: number | null;
+  totalPages: number | null;
 }
 
 // Grouped response — one row per transaction
 export interface TxSummary {
-  uidTxId:         string;
-  dtmCreatedAt:    string;
-  strModule:       string;
-  strEntityType:   string;
-  intEntityId:     number | null;
-  strEntityId:     string | null;
-  intEntityId1:    number | null;
+  uidTxId: string;
+  dtmCreatedAt: string;
+  strModule: string;
+  strEntityType: string;
+  intEntityId: number | null;
+  strEntityId: string | null;
+  intEntityId1: number | null;
   strSubEntityKey: string | null;
-  strActions:      string;
-  strDisplayText:  string | null;
-  strCreatedBy:    string | null;
-  intChangeCount:  number;
+  strActions: string;
+  strDisplayText: string | null;
+  strCreatedBy: string | null;
+  intChangeCount: number;
 }
 
 export interface TxSummaryResponse {
-  data:        TxSummary[];
-  page:        number;
-  pageSize:    number;
-  totalRows:   number | null;
-  totalPages:  number | null;
+  data: TxSummary[];
+  page: number;
+  pageSize: number;
+  totalRows: number | null;
+  totalPages: number | null;
 }
 
 // Detail rows for one transaction
 export interface TxDetail {
-  intId:           number;
-  strModule:       string;
-  strEntityType:   string;
-  intEntityId:     number | null;
-  strEntityId:     string | null;
+  intId: number;
+  strModule: string;
+  strEntityType: string;
+  intEntityId: number | null;
+  strEntityId: string | null;
   strSubEntityKey: string | null;
-  chrAction:       string;
-  strFieldName:    string | null;
-  strDisplayText:  string | null;
-  strOldValue:     string | null;
-  strNewValue:     string | null;
+  intEntityId1: number | null;
+  intEntityId2: number | null;
+  chrAction: string;
+  strFieldName: string | null;
+  strDisplayText: string | null;
+  strOldValue: string | null;
+  strNewValue: string | null;
 }
 
 // ============================================================

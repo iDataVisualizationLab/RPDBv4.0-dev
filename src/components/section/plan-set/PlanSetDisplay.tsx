@@ -147,7 +147,7 @@ const PlanSetDisplay: React.FC<PlanSetDisplayProps> = ({
                       strAuthors: null,
                       strOrganization: null,
                       datAssetDate: null,
-                      chrAssetDatePrecision: "D",
+                      chrAssetDatePrecision: null,
                       strRemark: ps.strRemark ?? null,
                       resourceId: resourceId!,
                       csjs: ps.CSJs?.map(c => c.intId).filter((id): id is number => id !== undefined) || null,
@@ -186,7 +186,7 @@ const PlanSetDisplay: React.FC<PlanSetDisplayProps> = ({
                       strAuthors: null,
                       strOrganization: null,
                       datAssetDate: null,
-                      chrAssetDatePrecision: "D",
+                      chrAssetDatePrecision: null,
                       strRemark: ps.strRemark ?? null,
                       csjs: ps.CSJs?.map(c => c.intId).filter((id): id is number => id !== undefined) || null,
                     });

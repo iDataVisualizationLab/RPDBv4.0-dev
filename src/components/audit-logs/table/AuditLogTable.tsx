@@ -74,28 +74,73 @@ function ExpandedDetail({ txId, resourceId, colSpan }: { txId: string; resourceI
   const [rows, setRows] = useState<TxDetail[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
   useEffect((): void => {
     getAuditLogTxDetail(resourceId, txId)
       .then((data: TxDetail[]) => { setRows(data); setLoading(false); })
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : "Failed to load."); setLoading(false); });
   }, [txId, resourceId]);
+
+  // Split root entity rows vs sub-entity rows, group sub by strSubEntityKey
+  const rootRows = rows.filter((r: TxDetail) => !r.strSubEntityKey);
+  const subGroups = rows
+    .filter((r: TxDetail) => !!r.strSubEntityKey)
+    .reduce((acc: Record<string, TxDetail[]>, r: TxDetail) => {
+      const key = r.strSubEntityKey!;
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(r);
+      return acc;
+    }, {});
+
+  const theadRow = (
+    <tr style={{ background: "var(--theme-shade)" }}>
+      {(["Field", "Action", "Change"] as string[]).map((h: string) => (
+        <th key={h} style={{ padding: "7px 12px", textAlign: "left", fontSize: 10, fontWeight: 700, color: "var(--theme-foreground)", opacity: 0.5, letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: "1px solid var(--theme-shade)" }}>{h}</th>
+      ))}
+    </tr>
+  );
+
   return (
     <tr>
       <td colSpan={colSpan} style={{ padding: "0 0 4px", background: "var(--theme-shade)" }}>
         <div style={{ margin: "0 48px 8px 48px", borderRadius: 8, border: "1px solid var(--theme-shade)", overflow: "hidden", background: "var(--theme-color)" }}>
           {loading && <div style={{ padding: "14px 16px", color: "var(--theme-foreground)", opacity: 0.4, fontSize: 13 }}>Loading changes…</div>}
           {error !== null && <div style={{ padding: "14px 16px", color: "#ef4444", fontSize: 13 }}>{error}</div>}
-          {!loading && !error && rows.length === 0 && <div style={{ padding: "14px 16px", color: "var(--theme-foreground)", opacity: 0.4, fontSize: 13 }}>No field changes recorded.</div>}
+          {!loading && !error && rows.length === 0 && (
+            <div style={{ padding: "14px 16px", color: "var(--theme-foreground)", opacity: 0.4, fontSize: 13 }}>No field changes recorded.</div>
+          )}
           {!loading && rows.length > 0 && (
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "var(--theme-shade)" }}>
-                  {(["Field", "Action", "Change"] as string[]).map((h: string) => (
-                    <th key={h} style={{ padding: "7px 12px", textAlign: "left", fontSize: 10, fontWeight: 700, color: "var(--theme-foreground)", opacity: 0.5, letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: "1px solid var(--theme-shade)" }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>{rows.map((row: TxDetail) => <DiffRow key={row.intId} row={row} />)}</tbody>
+              <thead>{theadRow}</thead>
+              <tbody>
+                {/* ── Root entity field changes (ASSET) ── */}
+                {rootRows.map((row: TxDetail) => <DiffRow key={row.intId} row={row} />)}
+
+                {/* ── Sub-entity changes (ASSETCSJ), grouped by key ── */}
+                {Object.entries(subGroups).map(([key, groupRows]: [string, TxDetail[]]) => (
+                  <>
+                    <tr key={`subheader-${key}`}>
+                      <td colSpan={3} style={{
+                        padding: "6px 12px",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: "0.07em",
+                        textTransform: "uppercase",
+                        fontFamily: "monospace",
+                        color: "#a78bfa",
+                        background: "rgba(167,139,250,0.07)",
+                        borderTop: "2px solid rgba(167,139,250,0.25)",
+                        borderBottom: "1px solid rgba(167,139,250,0.15)",
+                      }}>
+                        {/* Show displayText if available, fallback to raw key */}
+                        ⬡ {groupRows[0].strEntityType} — {groupRows[0].strDisplayText ?? key}
+                        <span style={{ opacity: 0.4, marginLeft: 8, fontWeight: 400 }}>{key}</span>
+                      </td>
+                    </tr>
+                    {groupRows.map((row: TxDetail) => <DiffRow key={row.intId} row={row} />)}
+                  </>
+                ))}
+              </tbody>
             </table>
           )}
         </div>
@@ -103,6 +148,7 @@ function ExpandedDetail({ txId, resourceId, colSpan }: { txId: string; resourceI
     </tr>
   );
 }
+
 
 function Pagination({ page, pageSize, totalRows, totalPages, onPageChange, onPageSizeChange }: { page: number; pageSize: number; totalRows: number; totalPages: number; onPageChange: (p: number) => void; onPageSizeChange: (s: number) => void }): JSX.Element {
   const start = totalRows === 0 ? 0 : (page - 1) * pageSize + 1;
