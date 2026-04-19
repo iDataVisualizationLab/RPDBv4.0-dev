@@ -17,6 +17,7 @@ interface GroupedBarChartProps {
   fromZero?: boolean;
   yAxisTitle?: string;
   xAxisTitle?: string;
+  yMax?: number;
 }
 
 const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
@@ -28,6 +29,7 @@ const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
   fromZero = true,
   yAxisTitle,
   xAxisTitle,
+  yMax: yMaxProp,
 }) => {
   const paddingLeft = 50;
   const paddingRight = 20;
@@ -46,10 +48,11 @@ const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
   // Calculate min and max values
   const allValues = datasets.flatMap(ds => ds.data);
   const minValue = fromZero ? 0 : Math.min(...allValues);
-  const maxValue = Math.max(...allValues, 100); // At least 100 for percentage
-  
-  // Round max to nice number
-  const niceMax = Math.ceil(maxValue / 20) * 20;
+  const dataMax = allValues.length > 0 ? Math.max(...allValues) : 0;
+  // Use provided yMax or compute dynamically (same logic as web: ≤10 → 10, else max+2)
+  const niceMax = yMaxProp !== undefined
+    ? yMaxProp
+    : (dataMax <= 10 ? 10 : Math.ceil((dataMax + 2) / 5) * 5);
   
   // Scale value to chart coordinates
   const scaleY = (value: number) => {
@@ -66,6 +69,18 @@ const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
   }
   
   return (
+    <View>
+      {/* Legend — horizontal, centered, wrapping rows (mirrors Plotly web legend) */}
+      {datasets.length > 0 && (
+        <View style={legendStyles.container}>
+          {datasets.map((ds, i) => (
+            <View key={`legend-${i}`} style={legendStyles.item}>
+              <View style={[legendStyles.swatch, { backgroundColor: ds.color }]} />
+              <Text style={legendStyles.label}>{ds.label}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     <ScrollView horizontal showsHorizontalScrollIndicator={true}>
       <View style={{ width: chartWidth }}>
         <Svg width={chartWidth} height={height}>
@@ -190,7 +205,41 @@ const GroupedBarChart: React.FC<GroupedBarChartProps> = ({
         </Svg>
       </View>
     </ScrollView>
+    </View>
   );
 };
+
+const legendStyles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    marginBottom: 6,
+    gap: 4,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 6,
+    marginVertical: 2,
+  },
+  swatch: {
+    width: 12,
+    height: 12,
+    borderRadius: 2,
+    marginRight: 4,
+  },
+  label: {
+    fontSize: 11,
+    color: '#374151',
+  },
+});
 
 export default GroupedBarChart;

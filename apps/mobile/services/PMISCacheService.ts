@@ -17,14 +17,15 @@ interface CacheMetadata {
  * PMIS GeoJSON Cache Service
  * Caches GeoJSON files for offline viewing
  */
-export class PMISCacheService {
-  private static baseUrl = 'https://idatavisualizationlab.github.io/RPDBv3.6/files/geojsons_by_year';
+const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
 
+export class PMISCacheService {
   /**
-   * Get the URL for a specific year's GeoJSON
+   * Get the URL for a specific year's GeoJSON from the live backend.
+   * resource_id=1 has anonymous view permission for PMIS data.
    */
   static getGeoJSONUrl(year: number): string {
-    return `${this.baseUrl}/pmis_lines_${year}.geojson`;
+    return `${API_BASE}/db/pmis/pmis_geojson_by_year?year=${year}&resource_id=1`;
   }
 
   /**

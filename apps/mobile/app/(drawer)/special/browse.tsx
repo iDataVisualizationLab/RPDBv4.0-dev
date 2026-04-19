@@ -18,6 +18,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SPECIAL_SECTIONS_CATEGORIES, fetchSectionsByType, Section } from '@/services/sectionsApi';
 import { useMap } from '@/context/MapContext';
+import { useAuth } from '@/services/auth';
 import { ThemedSearchBar, ThemedText, ThemedView } from '@/components/themed';
 
 type Category = typeof SPECIAL_SECTIONS_CATEGORIES[0];
@@ -128,6 +129,7 @@ const getMapHTML = (sections: Section[], basemapUrl: string, color: string = '#f
 
 export default function SpecialBrowseScreen() {
   const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
+  const { token } = useAuth();
   
   // Bottom sheet snap points - recalculated on dimension changes
   const SNAP_POINTS = {
@@ -182,7 +184,7 @@ export default function SpecialBrowseScreen() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchSectionsByType(category.dbTypeName);
+      const data = await fetchSectionsByType(category.dbTypeName, token);
       setSections(data);
       setFilteredSections(data);
     } catch (err) {

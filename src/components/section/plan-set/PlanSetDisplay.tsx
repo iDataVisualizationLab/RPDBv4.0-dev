@@ -147,7 +147,7 @@ const PlanSetDisplay: React.FC<PlanSetDisplayProps> = ({
                       strAuthors: null,
                       strOrganization: null,
                       datAssetDate: null,
-                      chrAssetDatePrecision: "D",
+                      chrAssetDatePrecision: null,
                       strRemark: ps.strRemark ?? null,
                       resourceId: resourceId!,
                       csjs: ps.CSJs?.map(c => c.intId).filter((id): id is number => id !== undefined) || null,
@@ -186,7 +186,7 @@ const PlanSetDisplay: React.FC<PlanSetDisplayProps> = ({
                       strAuthors: null,
                       strOrganization: null,
                       datAssetDate: null,
-                      chrAssetDatePrecision: "D",
+                      chrAssetDatePrecision: null,
                       strRemark: ps.strRemark ?? null,
                       csjs: ps.CSJs?.map(c => c.intId).filter((id): id is number => id !== undefined) || null,
                     });
@@ -264,7 +264,7 @@ const PlanSetDisplay: React.FC<PlanSetDisplayProps> = ({
         <div className="space-y-2">
           <div className="grid grid-cols-4 gap-3 text-sm font-semibold text-gray-600 border-b pb-2">
             <div>Name</div>
-            <div>Constructed CSJ</div>
+            <div>Construction CSJ</div>
             <div>CSJs</div>
             <div className="text-right">Download</div>
           </div>

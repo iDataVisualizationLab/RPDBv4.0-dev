@@ -256,7 +256,7 @@ export default function PMISMapComponent({
       // Create new layer
       const newLayer = new GeoJSONLayer({
         id: 'pmis-geojson-new',
-        url: `https://idatavisualizationlab.github.io/RPDBv3.6/files/results_dfo_highway/pmis_lines_${newYear}.geojson`,
+        url: `https://txrpdb-backend.azurewebsites.net/db/pmis/pmis_geojson_by_year?year=${newYear}&resource_id=1`,
         title: 'PMIS Data',
         opacity: 0,
         popupTemplate: {
@@ -466,7 +466,7 @@ export default function PMISMapComponent({
       // PMIS Layer
       const pmisLayer = new GeoJSONLayer({
         id: 'pmis-geojson',
-        url: `https://idatavisualizationlab.github.io/RPDBv3.6/files/results_dfo_highway/pmis_lines_${selectedYear}.geojson`,
+        url: `https://txrpdb-backend.azurewebsites.net/db/pmis/pmis_geojson_by_year?year=${selectedYear}&resource_id=1`,
         title: 'PMIS Data',
         outFields: ['*'],
         popupTemplate: {

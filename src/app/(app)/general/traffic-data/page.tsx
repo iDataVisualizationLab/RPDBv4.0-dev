@@ -854,11 +854,11 @@ const aadtBars = {
 x: sortedData.map((item) => item.year),
 y: sortedData.map((item) => item.aadt),
 type: "bar",
-name: "Total Vehicles (AADT)",
+name: "AADT",
 marker: {
 color: "#fc8d62",
 },
-hovertemplate: "<b>%{y:,}</b> total vehicles<extra>%{x}</extra>",
+hovertemplate: "<b>%{y:,}</b> AADT<extra>%{x}</extra>",
 width: 0.55,
 }
 

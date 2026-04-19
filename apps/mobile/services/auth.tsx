@@ -1,7 +1,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { loginUser, LoginResponse } from './api';
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import { loginUser, LoginResponse, decodeJwtExpiry, refreshAccessToken } from './api';
 
 interface User {
   email: string;
@@ -25,10 +25,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     loadStoredAuth();
+    return () => { if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current); };
   }, []);
+
+  /** Schedule a silent token refresh 60 s before the access token expires. */
+  function scheduleRefresh(accessToken: string) {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    const exp = decodeJwtExpiry(accessToken);
+    if (!exp) return;
+    const msUntilRefresh = exp * 1000 - Date.now() - 60_000;
+    if (msUntilRefresh <= 0) {
+      // Already near/past expiry — attempt refresh immediately
+      doRefresh();
+      return;
+    }
+    refreshTimerRef.current = setTimeout(doRefresh, msUntilRefresh);
+  }
+
+  async function doRefresh() {
+    try {
+      const storedRefresh = await AsyncStorage.getItem('refreshToken');
+      if (!storedRefresh) return;
+      const data = await refreshAccessToken(storedRefresh);
+      await AsyncStorage.setItem('token', data.access_token);
+      if (data.refresh_token) await AsyncStorage.setItem('refreshToken', data.refresh_token);
+      setToken(data.access_token);
+      scheduleRefresh(data.access_token);
+    } catch {
+      // Refresh failed — let the user get a 401 on their next request
+      // and handle from the UI (e.g. redirect to login)
+    }
+  }
 
   async function loadStoredAuth() {
     try {
@@ -38,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (storedToken && storedUser) {
         setToken(storedToken);
         setUser(JSON.parse(storedUser));
+        scheduleRefresh(storedToken);
       }
     } catch (error) {
       console.error('Failed to load auth:', error);
@@ -62,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setToken(data.access_token);
     setUser(userData);
+    scheduleRefresh(data.access_token);
   }
 
   async function loginAsGuest() {
@@ -81,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     await AsyncStorage.removeItem('token');
     await AsyncStorage.removeItem('refreshToken');
     await AsyncStorage.removeItem('user');

@@ -15,8 +15,9 @@ import HighwaySearchBar from '@/components/HighwaySearchBar';
 import YearPicker from '@/components/YearPicker';
 import PMISCacheService from '@/services/PMISCacheService';
 
-// Generate years array (1996-2022)
-const YEARS = Array.from({ length: 2022 - 1996 + 1 }, (_, i) => 2022 - i);
+const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
+// Fallback range while the API call is in flight
+const FALLBACK_YEARS = Array.from({ length: 2022 - 1996 + 1 }, (_, i) => 2022 - i);
 
 type MapMessage = {
   type: 'mapLoaded' | 'featureSelected' | 'searchResult' | 'layerToggled' | 'yearChanged' | 'error';
@@ -26,6 +27,7 @@ type MapMessage = {
 export default function PMISMapScreen() {
   // State
   const [selectedYear, setSelectedYear] = useState(2022);
+  const [availableYears, setAvailableYears] = useState<number[]>(FALLBACK_YEARS);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
@@ -42,9 +44,19 @@ export default function PMISMapScreen() {
     filterByCategory: (category: string | null) => void;
   } | null>(null);
 
-  // Check cache status on mount
+  // Check cache status on mount + fetch available years from API
   useEffect(() => {
     checkCacheStatus();
+    fetch(`${API_BASE}/db/pmis/years?resource_id=1`)
+      .then(res => res.ok ? res.json() : null)
+      .then(json => {
+        const years: number[] = json?.data ?? json;
+        if (Array.isArray(years) && years.length > 0) {
+          setAvailableYears(years.sort((a, b) => b - a));
+          setSelectedYear(years[0]);
+        }
+      })
+      .catch(() => { /* keep fallback years */ });
   }, []);
 
   const checkCacheStatus = async () => {
@@ -218,7 +230,7 @@ export default function PMISMapScreen() {
       {/* Year Picker */}
       <YearPicker
         selectedYear={selectedYear}
-        years={YEARS}
+        years={availableYears}
         onYearChange={handleYearChange}
         disabled={!isMapLoaded || isSearching}
       />

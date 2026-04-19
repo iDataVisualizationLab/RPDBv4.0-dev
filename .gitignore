@@ -49,6 +49,9 @@ apps/mobile/.env
 # vercel
 .vercel
 
+# RAG embeddings (generated at runtime, can be large)
+/data/embeddings.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

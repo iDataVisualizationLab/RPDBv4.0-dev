@@ -22,8 +22,8 @@ interface MenuOption {
 const GENERAL_OPTIONS: MenuOption[] = [
   {
     id: 'lane-miles',
-    title: 'Lane Miles',
-    description: 'Analyze lane miles by district, county, and pavement type',
+    title: 'Centerline Miles',
+    description: 'Analyze centerline miles by district, county, and pavement type',
     icon: 'bar-chart',
     route: '/(drawer)/general/lane-miles',
     color: '#3b82f6',
@@ -35,6 +35,14 @@ const GENERAL_OPTIONS: MenuOption[] = [
     icon: 'analytics',
     route: '/(drawer)/general/condition-analysis',
     color: '#8b5cf6',
+  },
+  {
+    id: 'traffic-data',
+    title: 'Traffic Data',
+    description: 'Annual Average Daily Traffic (AADT) counts and growth trends by station',
+    icon: 'car',
+    route: '/(drawer)/general/traffic-data',
+    color: '#10b981',
   },
 ];
 
@@ -82,7 +90,7 @@ export default function GeneralScreen() {
           </View>
           <Text style={styles.infoText}>
             The General section provides access to statewide highway analysis tools including 
-            lane miles distribution and condition analysis metrics across Texas highways.
+              centerline miles distribution, condition analysis metrics, and traffic volume data across Texas highways.
           </Text>
         </View>
       </ScrollView>

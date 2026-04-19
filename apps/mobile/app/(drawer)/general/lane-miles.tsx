@@ -442,7 +442,7 @@ export default function LaneMilesScreen() {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.surface }]}>
         <ActivityIndicator size="large" color="#2563eb" />
-        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading lane miles data...</Text>
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading centerline miles data...</Text>
       </View>
     );
   }
@@ -663,7 +663,7 @@ export default function LaneMilesScreen() {
 
           <View style={[styles.summaryGrid, isLandscape && styles.summaryGridLandscape]}>
             <View style={[styles.summaryCard, isLandscape && styles.summaryCardLandscape, { backgroundColor: theme.surface }]}>
-              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Total Lane Miles</Text>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Total Centerline Miles</Text>
               <Text style={[styles.summaryValue, { color: theme.text }]}>
                 {summary.totalLength.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </Text>
@@ -703,7 +703,7 @@ export default function LaneMilesScreen() {
 
         {/* Chart */}
         <View style={[styles.card, { backgroundColor: theme.background }]}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Lane Miles by Pavement Type</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Centerline Miles by Pavement Type</Text>
 
           {/* Legend */}
           <View style={styles.legend}>
@@ -723,7 +723,7 @@ export default function LaneMilesScreen() {
                 ? (chartLabels.length === 1 ? 280 : 240) 
                 : (chartLabels.length === 1 ? 320 : 280)
               }
-              yAxisTitle="Lane Miles"
+              yAxisTitle="Centerline Miles"
             />
           </View>
         </View>

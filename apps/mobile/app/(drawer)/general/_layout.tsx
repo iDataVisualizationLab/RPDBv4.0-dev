@@ -17,7 +17,7 @@ export default function GeneralLayout() {
     >
       <Stack.Screen name="index" options={{ title: 'General' }} />
       <Stack.Screen name="pmis-overview" options={{ title: 'PMIS Overview' }} />
-      <Stack.Screen name="lane-miles" options={{ title: 'Lane Miles' }} />
+      <Stack.Screen name="lane-miles" options={{ title: 'Centerline Miles' }} />
       <Stack.Screen name="condition-analysis" options={{ title: 'Condition Analysis' }} />
       <Stack.Screen name="traffic-data" options={{ title: 'Traffic Data' }} />
       <Stack.Screen name="highway-heatmap" options={{ title: 'Highway Heatmap' }} />

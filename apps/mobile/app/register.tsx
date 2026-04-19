@@ -11,6 +11,26 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { API_BASE } from '@/services/api';
+
+const FRONTEND_URL = 'https://idatavisualizationlab.github.io/RPDBv4.0';
+
+async function registerUser(email: string, username: string, password: string): Promise<{ msg: string }> {
+  const body = new URLSearchParams();
+  body.append('email', email);
+  body.append('username', username);
+  body.append('password', password);
+  body.append('frontend_url', FRONTEND_URL);
+
+  const res = await fetch(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.detail || 'Registration failed');
+  return json?.data ?? json;
+}
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -45,9 +65,8 @@ export default function RegisterScreen() {
     setLoading(true);
 
     try {
-      // TODO: Implement registration API call
-      // For now, show a success message
-      setSuccess('Registration feature coming soon. Please use the web app to register.');
+      const { msg } = await registerUser(email, username, password);
+      setSuccess(msg || 'Registered! Please check your email to activate your account.');
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {

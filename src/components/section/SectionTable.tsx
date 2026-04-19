@@ -62,9 +62,10 @@ const SectionTable: React.FC<SectionTableProps> = ({
     }, [pathname, useSplitSearch]);
 
     const filteredData = data.filter(item => {
-        return item.index?.toString().includes(search) ||
-            item.strName?.toString().includes(search) ||
-            item.Highway?.toLowerCase().includes(search.toLowerCase());
+        const q = search.toLowerCase();
+        return item.index?.toString().includes(q) ||
+            item.strName?.toString().toLowerCase().includes(q) ||
+            item.Highway?.toLowerCase().includes(q);
     });
 
     const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
@@ -148,24 +149,24 @@ const SectionTable: React.FC<SectionTableProps> = ({
                 </div>
 
                 <div className="border rounded-lg shadow flex-grow">
-                    <div className="overflow-x-auto max-h-[calc(100vh-250px)] scroll-smooth">
-                        <table className="min-w-full border-collapse text-sm">
+                    <div className="overflow-x-hidden overflow-y-auto max-h-[calc(100vh-250px)] scroll-smooth">
+                        <table className="w-full table-fixed border-collapse text-sm">
                             <thead className="sticky top-0 bg-gradient-to-r from-gray-100 to-gray-200 text-gray-700 z-10">
                                 <tr>
-                                    <th className="border-b pl-2 pr-1 py-3 text-left font-semibold w-12">No.</th>
-                                    <th className="border-b pl-1 pr-1 py-3 text-left font-semibold w-24">Section ID</th>
-                                    <th className="border-b pl-1 pr-1 py-3 text-left font-semibold w-20">Highway</th>
+                                    <th className="border-b pl-2 pr-1 py-3 text-left font-semibold w-[5%]">No.</th>
+                                    <th className="border-b pl-1 pr-1 py-3 text-left font-semibold w-[11%]">Section ID</th>
+                                    <th className="border-b pl-1 pr-1 py-3 text-left font-semibold w-[9%]">Highway</th>
                                     {isShowPlot && (
                                         <>
-                                            <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-36">Deflection</th>
-                                            <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-36">LTE Crack</th>
-                                            <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-36">LTE Season</th>
+                                            <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-[18%]">Deflection</th>
+                                            <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-[18%]">LTE Crack</th>
+                                            <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-[18%]">LTE Season</th>
                                         </>
                                     )}
-                                    <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-16">Map</th>
-                                    <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-16">Details</th>
+                                    <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-[7%]">Map</th>
+                                    <th className="border-b pl-1 pr-1 py-3 text-center font-semibold w-[7%]">Details</th>
                                     {canDelete && (
-                                        <th className="border-b pl-1 pr-2 py-3 text-center font-semibold w-16">Delete</th>
+                                        <th className="border-b pl-1 pr-2 py-3 text-center font-semibold w-[7%]">Delete</th>
                                     )}
                                 </tr>
                             </thead>
@@ -180,23 +181,23 @@ const SectionTable: React.FC<SectionTableProps> = ({
                                         }}
                                         className={`border-b hover:bg-blue-50 transition-colors ${selectedId === row.intId ? "bg-blue-200" : ""}`}
                                     >
-                                        <td className="pl-2 pr-1 py-4 w-12">{row.index}</td>
-                                        <td className="pl-1 pr-1 py-4 w-24">{row.strName}</td>
-                                        <td className="pl-1 pr-1 py-4 w-20">{row.Highway}</td>
+                                        <td className="pl-2 pr-1 py-4">{row.index}</td>
+                                        <td className="pl-1 pr-1 py-4 truncate">{row.strName}</td>
+                                        <td className="pl-1 pr-1 py-4 truncate">{row.Highway}</td>
 
                                         {isShowPlot && (
                                             <>
-                                                <td className="pl-1 pr-1 py-4 w-36">
+                                                <td className="pl-1 pr-1 py-4">
                                                     <div className="flex justify-center items-center">
                                                         <MiniDeflectionChart sectionDataId={row.intId} resourceId={selectedResource} />
                                                     </div>
                                                 </td>
-                                                <td className="pl-1 pr-1 py-4 w-36">
+                                                <td className="pl-1 pr-1 py-4">
                                                     <div className="flex justify-center items-center">
                                                         <MiniLTECrackChart sectionDataId={row.intId} resourceId={selectedResource} />
                                                     </div>
                                                 </td>
-                                                <td className="pl-1 pr-1 py-4 w-36">
+                                                <td className="pl-1 pr-1 py-4">
                                                     <div className="flex justify-center items-center">
                                                         <MiniLTESeasonChart sectionDataId={row.intId} resourceId={selectedResource} />
                                                     </div>

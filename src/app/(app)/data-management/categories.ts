@@ -37,7 +37,7 @@ export const CATEGORY_CONFIG: Record<
     { name: "Tining Direction", type: "lookup", lookup: "lkTiningDirection" },
     { name: "Aggregate Type", type: "lookup", lookup: "lkAggregateType" },
     { name: "Drainage Type", type: "lookup", lookup: "lkDrainageType" },
-    { name: "Distress Type", type: "lookup", lookup: "lkDistressType" },
+    // { name: "Distress Type", type: "lookup", lookup: "lkDistressType" },
     { name: "Investigation Type", type: "lookup", lookup: "lkInvestigationType" },
   ],
 },

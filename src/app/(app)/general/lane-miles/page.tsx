@@ -47,6 +47,7 @@ const LaneMiles = () => {
   const [selectedPavementTypes, setSelectedPavementTypes] = useState<string[]>([])
 
   const [selectedSummaryYear, setSelectedSummaryYear] = useState<number>(2022)
+  const [isFiltered, setIsFiltered] = useState<boolean>(false)
   const [chartData, setChartData] = useState<any[]>([])
   const [chartLayout, setChartLayout] = useState<any>({})
   type YearSummary = {
@@ -349,7 +350,7 @@ const LaneMiles = () => {
       setChartLayout({
         title: `Lane Miles by Pavement Type (${selectedSummaryYear})`,
         xaxis: { title: "Year" },
-        yaxis: { title: "Length (Lane-Miles)" },
+        yaxis: { title: "Length (Lane Miles)" },
         showlegend: true,
         barmode: "group",
         legend: {
@@ -392,6 +393,23 @@ const LaneMiles = () => {
       totalJPCP: 0,
     }
   }, [summary, selectedSummaryYear])
+
+  // Update chart when summary year changes (only when no filter is active)
+  useEffect(() => {
+    if (isFiltered) return
+    const ys = summary[selectedSummaryYear]
+    if (!ys) return
+    setChartData([
+      { x: [selectedSummaryYear], y: [ys.totalCRCP], type: "bar", name: "CRCP", marker: { color: pavementTypeColors.CRCP } },
+      { x: [selectedSummaryYear], y: [ys.totalJRCP], type: "bar", name: "JRCP", marker: { color: pavementTypeColors.JRCP } },
+      { x: [selectedSummaryYear], y: [ys.totalJPCP], type: "bar", name: "JPCP", marker: { color: pavementTypeColors.JPCP } },
+    ])
+    setChartLayout((prev: any) => ({
+      ...prev,
+      title: `Lane Miles by Pavement Type (${selectedSummaryYear})`,
+    }))
+  }, [selectedSummaryYear, summary, isFiltered])
+
   // ======================================== Event ==============================================
 
   const handleApplyFilter = useCallback(async () => {
@@ -477,7 +495,7 @@ const LaneMiles = () => {
           automargin: true,
           tickfont: { size: 10 },
         },
-        yaxis: { title: "Length (Lane-Miles)" },
+        yaxis: { title: "Length (Lane Miles)" },
         barmode: "group",
         autosize: true,
         margin: { t: 130, r: 200, b: 160, l: 120 }, // Increased right margin for legend
@@ -498,6 +516,7 @@ const LaneMiles = () => {
         plot_bgcolor: "rgba(249, 250, 251, 0.5)",
       })
       setAverages(calculateSummaryFromRows(rows))
+      setIsFiltered(true)
 
     } finally {
       setIsLoading(false)
@@ -518,6 +537,7 @@ const LaneMiles = () => {
     setSelectedDistrict([])
     setSelectedCounty([])
     setSelectedPavementTypes([])
+    setIsFiltered(false)
     setChartData([])
     loadInitialSummary()
   }, [])
@@ -652,7 +672,13 @@ const LaneMiles = () => {
                         const selectedOptions = newValue as Array<{ value: string; label: string }>
                         setSelectedDistrict(selectedOptions ? selectedOptions.map((option) => option.value) : [])
                       }}
-                      placeholder={!selectedLevel ? "Select Level first" : "Select Districts"}
+                      placeholder={
+                        !selectedLevel
+                          ? "Select Level first"
+                          : selectedDistrict.length > 0
+                            ? `${selectedDistrict.length} district${selectedDistrict.length > 1 ? 's' : ''} selected`
+                            : "Select Districts"
+                      }
                       isDisabled={!selectedLevel}
                       isSearchable={true}
                       maxMenuHeight={300}
@@ -674,7 +700,13 @@ const LaneMiles = () => {
                         const selectedOptions = newValue as Array<{ value: string; label: string }>
                         setSelectedCounty(selectedOptions ? selectedOptions.map((option) => option.value) : [])
                       }}
-                      placeholder={!selectedLevel ? "Select Level first" : "Select Counties"}
+                      placeholder={
+                        !selectedLevel
+                          ? "Select Level first"
+                          : selectedCounty.length > 0
+                            ? `${selectedCounty.length} count${selectedCounty.length > 1 ? 'ies' : 'y'} selected`
+                            : "Select Counties"
+                      }
                       isDisabled={!selectedLevel}
                     />
                   </div>
@@ -710,7 +742,9 @@ const LaneMiles = () => {
                         : (selectedLevel.strName === "District" && !selectedDistrict.length) ||
                           (selectedLevel.strName === "County" && !selectedCounty.length)
                           ? `Select ${selectedLevel.strName}s first`
-                          : "Select Years"
+                          : selectedYears.length > 0
+                            ? `${selectedYears.length} year${selectedYears.length > 1 ? 's' : ''} selected`
+                            : "Select Years"
                     }
                     isSearchable={true}
                     maxMenuHeight={300}

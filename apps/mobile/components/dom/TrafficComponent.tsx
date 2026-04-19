@@ -1,79 +1,122 @@
 'use dom';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
-interface TrafficData {
+const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
+const LATEST_YEAR = 2023;
+
+interface TrafficRow {
   highway: string;
-  aadt: number;
-  trucks: number;
+  maxAadt: number;
+  avgCondition: number;
   county: string;
-  trend: 'up' | 'down' | 'stable';
 }
 
-// Sample traffic data for demo
-const sampleData: TrafficData[] = [
-  { highway: 'IH-35', aadt: 245000, trucks: 18, county: 'Travis', trend: 'up' },
-  { highway: 'IH-10', aadt: 198000, trucks: 22, county: 'Harris', trend: 'stable' },
-  { highway: 'US-290', aadt: 156000, trucks: 15, county: 'Harris', trend: 'up' },
-  { highway: 'SH-130', aadt: 42000, trucks: 28, county: 'Travis', trend: 'up' },
-  { highway: 'IH-20', aadt: 89000, trucks: 25, county: 'Tarrant', trend: 'down' },
-  { highway: 'US-59', aadt: 134000, trucks: 19, county: 'Harris', trend: 'stable' },
-];
+function aggregateByHighway(rows: any[]): TrafficRow[] {
+  const map = new Map<string, { aadtSum: number; aadtMax: number; condSum: number; count: number; county: string }>();
+  for (const r of rows) {
+    const hw = r.TX_SIGNED_HIGHWAY_RDBD_ID ?? 'Unknown';
+    const aadt = Number(r.TX_AADT_CURRENT) || 0;
+    const cond = Number(r.TX_CONDITION_SCORE) || 0;
+    const county = r.COUNTY ?? '';
+    const existing = map.get(hw);
+    if (existing) {
+      existing.aadtMax = Math.max(existing.aadtMax, aadt);
+      existing.condSum += cond;
+      existing.count += 1;
+    } else {
+      map.set(hw, { aadtSum: aadt, aadtMax: aadt, condSum: cond, count: 1, county });
+    }
+  }
+  return Array.from(map.entries())
+    .map(([highway, v]) => ({
+      highway,
+      maxAadt: v.aadtMax,
+      avgCondition: v.count > 0 ? Math.round(v.condSum / v.count) : 0,
+      county: v.county,
+    }))
+    .sort((a, b) => b.maxAadt - a.maxAadt)
+    .slice(0, 25);
+}
 
 export default function TrafficComponent({
   dom,
 }: {
   dom?: import('expo/dom').DOMProps;
 }) {
-  const [sortBy, setSortBy] = useState<'aadt' | 'trucks'>('aadt');
+  const [rows, setRows] = useState<TrafficRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'aadt' | 'condition'>('aadt');
 
-  const sortedData = [...sampleData].sort((a, b) => b[sortBy] - a[sortBy]);
+  useEffect(() => {
+    setLoading(true);
+    setError(null);
+    fetch(`${API_BASE}/db/pmis/pmis_by_year_table?year=${LATEST_YEAR}&resource_id=1`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((json) => {
+        const data = json?.data ?? json;
+        const aggregated = aggregateByHighway(Array.isArray(data) ? data : []);
+        setRows(aggregated);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const formatNumber = (num: number) => {
-    return num.toLocaleString();
+  const sorted = [...rows].sort((a, b) =>
+    sortBy === 'aadt' ? b.maxAadt - a.maxAadt : b.avgCondition - a.avgCondition
+  );
+
+  const formatNumber = (num: number) => num.toLocaleString();
+
+  const conditionColor = (score: number) => {
+    if (score >= 90) return '#15803d';
+    if (score >= 70) return '#22c55e';
+    if (score >= 50) return '#eab308';
+    if (score >= 35) return '#f97316';
+    return '#ef4444';
   };
 
-  const getTrendIcon = (trend: string) => {
-    switch (trend) {
-      case 'up': return '📈';
-      case 'down': return '📉';
-      default: return '➡️';
-    }
-  };
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', flexDirection: 'column', gap: 12 }}>
+        <div style={{ width: 36, height: 36, border: '3px solid #e5e7eb', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+        <p style={{ color: '#6b7280', fontSize: 14 }}>Loading traffic data...</p>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
-  const getTrendColor = (trend: string) => {
-    switch (trend) {
-      case 'up': return '#22c55e';
-      case 'down': return '#ef4444';
-      default: return '#6b7280';
-    }
-  };
+  if (error) {
+    return (
+      <div style={{ padding: 32, textAlign: 'center' }}>
+        <p style={{ color: '#ef4444', fontSize: 14 }}>Failed to load traffic data: {error}</p>
+      </div>
+    );
+  }
 
   return (
     <div style={styles.container}>
       <div style={styles.header}>
         <h2 style={styles.title}>Traffic Data</h2>
-        <p style={styles.subtitle}>Annual Average Daily Traffic (AADT)</p>
+        <p style={styles.subtitle}>Top highways by AADT · {LATEST_YEAR} PMIS data</p>
       </div>
 
       <div style={styles.sortButtons}>
         <button
-          style={{
-            ...styles.sortButton,
-            ...(sortBy === 'aadt' ? styles.sortButtonActive : {}),
-          }}
+          style={{ ...styles.sortButton, ...(sortBy === 'aadt' ? styles.sortButtonActive : {}) }}
           onClick={() => setSortBy('aadt')}
         >
           Sort by AADT
         </button>
         <button
-          style={{
-            ...styles.sortButton,
-            ...(sortBy === 'trucks' ? styles.sortButtonActive : {}),
-          }}
-          onClick={() => setSortBy('trucks')}
+          style={{ ...styles.sortButton, ...(sortBy === 'condition' ? styles.sortButtonActive : {}) }}
+          onClick={() => setSortBy('condition')}
         >
-          Sort by Trucks %
+          Sort by Condition
         </button>
       </div>
 
@@ -81,36 +124,36 @@ export default function TrafficComponent({
         <div style={styles.summaryCard}>
           <div style={styles.summaryIcon}>🚗</div>
           <div>
-            <div style={styles.summaryValue}>
-              {formatNumber(sampleData.reduce((acc, d) => acc + d.aadt, 0))}
-            </div>
-            <div style={styles.summaryLabel}>Total Daily Traffic</div>
+            <div style={styles.summaryValue}>{formatNumber(sorted[0]?.maxAadt ?? 0)}</div>
+            <div style={styles.summaryLabel}>Highest AADT — {sorted[0]?.highway ?? ''}</div>
           </div>
         </div>
       </div>
 
       <div style={styles.cardList}>
-        {sortedData.map((item, index) => (
+        {sorted.map((item, index) => (
           <div key={index} style={styles.card}>
             <div style={styles.cardHeader}>
               <span style={styles.highway}>{item.highway}</span>
-              <span style={{ color: getTrendColor(item.trend) }}>
-                {getTrendIcon(item.trend)}
-              </span>
+              <span style={{ fontSize: 12, color: '#6b7280' }}>#{index + 1}</span>
             </div>
             <div style={styles.cardBody}>
               <div style={styles.metric}>
-                <span style={styles.metricValue}>{formatNumber(item.aadt)}</span>
+                <span style={styles.metricValue}>{formatNumber(item.maxAadt)}</span>
                 <span style={styles.metricLabel}>AADT</span>
               </div>
               <div style={styles.metric}>
-                <span style={styles.metricValue}>{item.trucks}%</span>
-                <span style={styles.metricLabel}>Trucks</span>
+                <span style={{ ...styles.metricValue, color: conditionColor(item.avgCondition) }}>
+                  {item.avgCondition}
+                </span>
+                <span style={styles.metricLabel}>Avg Condition</span>
               </div>
             </div>
-            <div style={styles.cardFooter}>
-              <span style={styles.county}>📍 {item.county} County</span>
-            </div>
+            {item.county ? (
+              <div style={styles.cardFooter}>
+                <span style={styles.county}>📍 {item.county} County</span>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>

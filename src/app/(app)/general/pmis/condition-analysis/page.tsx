@@ -1510,7 +1510,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.CrcpAsphaltPatchesPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.CrcpAsphaltPatchesPerMile != null ? latest.CrcpAsphaltPatchesPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1534,7 +1534,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.CrcpConcretePatchesPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.CrcpConcretePatchesPerMile != null ? latest.CrcpConcretePatchesPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1558,7 +1558,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.CrcpSpalledCracksPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.CrcpSpalledCracksPerMile != null ? latest.CrcpSpalledCracksPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1582,7 +1582,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.CrcpPunchoutsPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.CrcpPunchoutsPerMile != null ? latest.CrcpPunchoutsPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1609,7 +1609,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.JcpFailedJointsPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.JcpFailedJointsPerMile != null ? latest.JcpFailedJointsPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1633,7 +1633,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.JcpFailuresPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.JcpFailuresPerMile != null ? latest.JcpFailuresPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1657,7 +1657,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.JcpLongitudinalCracksPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.JcpLongitudinalCracksPerMile != null ? latest.JcpLongitudinalCracksPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1681,7 +1681,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.JcpConcretePatchesPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.JcpConcretePatchesPerMile != null ? latest.JcpConcretePatchesPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1705,7 +1705,7 @@ const PMIS = () => {
                             {computedData.length ? (
                               (() => {
                                 const latest = getLatestYearData(computedData)
-                                return latest ? latest.JcpShatteredSlabsPerMile.toFixed(2) : "N/A"
+                                return latest ? (latest.JcpShatteredSlabsPerMile != null ? latest.JcpShatteredSlabsPerMile.toFixed(2) : "N/A") : "N/A"
                               })()
                             ) : (
                               <div className="h-4 md:h-6 flex items-center justify-center">
@@ -1908,7 +1908,7 @@ const PMIS = () => {
                               tickfont: { size: 11 },
                             },
                             yaxis: {
-                              title: `${showCRCP ? "CRCP" : "JCP"} Distresses per Lane Mile`,
+                              title: `${showCRCP ? "CRCP" : "JCP"} Distresses per Centerline Mile`,
                               range: (() => {
                                 // Get all distress values
                                 const allValues = showCRCP

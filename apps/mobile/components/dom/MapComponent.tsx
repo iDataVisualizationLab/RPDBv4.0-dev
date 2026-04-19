@@ -23,8 +23,18 @@ export default function MapComponent({
     pmis: true,
   });
 
+  const API_BASE = 'https://txrpdb-backend.azurewebsites.net';
+
   // Available years
-  const years = Array.from({ length: 2022 - 1996 + 1 }, (_, i) => 2022 - i);
+  const years = Array.from({ length: 2023 - 1996 + 1 }, (_, i) => 2023 - i);
+
+  // Update PMIS layer URL whenever selectedYear changes (after map is initialized)
+  useEffect(() => {
+    const pmisLayer = (window as any).__pmisLayer;
+    if (!pmisLayer || !mapLoaded) return;
+    pmisLayer.url = `${API_BASE}/db/pmis/pmis_geojson_by_year?year=${selectedYear}&resource_id=1`;
+    pmisLayer.refresh();
+  }, [selectedYear, mapLoaded]);
 
   useEffect(() => {
     // Load ArcGIS CSS
@@ -99,7 +109,7 @@ export default function MapComponent({
       // PMIS GeoJSON Layer with condition-based coloring
       const pmisLayer = new GeoJSONLayer({
         id: 'pmis-geojson',
-        url: `https://idatavisualizationlab.github.io/RPDBv3.6/files/results_dfo_highway/pmis_lines_${selectedYear}.geojson`,
+        url: `${API_BASE}/db/pmis/pmis_geojson_by_year?year=${selectedYear}&resource_id=1`,
         title: 'PMIS Data',
         popupTemplate: {
           title: 'Pavement Information',
